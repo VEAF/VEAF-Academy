@@ -1,5 +1,5 @@
 import { aircraft, callsigns, sources } from '../data'
-import { questionKinds, type Ref } from '../data/schema'
+import { questionKinds, type Aircraft, type Ref } from '../data/schema'
 import { anywhere } from './direction'
 import { intentsOf, reachable } from './route'
 import { breakBankDeg, flapsName, othersOf, sentence, type Scenario, wingmenOf } from './scenario'
@@ -17,18 +17,22 @@ const phaseLabels = {
 const decimal = (x: number) => String(x).replace('.', ',')
 
 /** Every value and every sentence of the exercise, with where it comes from. */
-export const allRefs = (s: Scenario): NamedRef[] => refsOf(s).map((x) => ({ ...x, ref: forAircraft(s, x.ref) }))
+export const allRefs = (s: Scenario): NamedRef[] => refsOf(s).map(fitted(s.aircraft))
+
+/** The values of one aircraft: the same in every exercise. */
+export const aircraftRefs = (a: Aircraft): NamedRef[] => valuesOf(a).map(fitted(a))
+
+const fitted = (a: Aircraft) => (x: NamedRef): NamedRef => ({ ...x, ref: forAircraft(a, x.ref) })
 
 /** What a source says of one aircraft proves nothing for another one. */
-function forAircraft({ aircraft: { id, name } }: Scenario, ref: Ref): Ref {
+function forAircraft({ id, name }: Aircraft, ref: Ref): Ref {
   if (!('source' in ref)) return ref
   const about = sources[ref.source]?.aircraft
   return !about || about === id ? ref : { toValidate: `Écrit pour un autre avion, ${aircraft[about]?.name ?? about}, et repris pour cet avion (${name}). Source : ${sources[ref.source]!.title}, ${ref.where}.` }
 }
 
-function refsOf(s: Scenario): NamedRef[] {
-  const { aircraft: a, airfield: f, exercise: e } = s
-  const list: NamedRef[] = [
+function valuesOf(a: Aircraft): NamedRef[] {
+  return [
     { about: `${a.name} : vitesse de rotation, ${a.rotateKt.value} kt`, ref: a.rotateKt.ref },
     { about: `${a.name} : montée, ${a.climbFpm.value} ft/min`, ref: a.climbFpm.ref },
     { about: `${a.name} : décrochage volets rentrés, ${a.stallCleanKt.value} kt`, ref: a.stallCleanKt.ref },
@@ -57,6 +61,14 @@ function refsOf(s: Scenario): NamedRef[] {
     ...(a.afterburner ? [{ about: `${a.name} : moteur avec postcombustion`, ref: a.afterburner.ref }] : []),
     ...(a.noAirfieldIls ? [{ about: `${a.name} : pas de réception de l'ILS d'un terrain dans DCS`, ref: a.noAirfieldIls.ref }] : []),
     ...(a.landingGapFt ? [{ about: `${a.name} : ${a.landingGapFt.value} ft au moins entre deux avions au toucher`, ref: a.landingGapFt.ref }] : []),
+    ...(a.radioName ? [{ about: `${a.name} : « ${a.radioName.value.short} » à la radio`, ref: a.radioName.ref }] : []),
+  ]
+}
+
+function refsOf(s: Scenario): NamedRef[] {
+  const { aircraft: a, airfield: f, exercise: e } = s
+  const list: NamedRef[] = [
+    ...valuesOf(a),
     { about: `${f.name} : altitude du terrain, ${f.elevationFt.value} ft`, ref: f.elevationFt.ref },
     ...(f.stationHint ? [{ about: `${f.name} : « ${f.station} » se dit « ${f.stationHint.value} »`, ref: f.stationHint.ref }] : []),
     { about: `${f.name} : piste`, ref: f.runway.ref },
@@ -86,7 +98,6 @@ function refsOf(s: Scenario): NamedRef[] {
     e.callsign === 'chosen'
       ? { about: `Indicatifs : ${callsigns.value.names.map((x) => x.short).join(', ')}`, ref: callsigns.ref }
       : { about: `Indicatif ${e.callsign.value.short}`, ref: e.callsign.ref },
-    ...(a.radioName ? [{ about: `${a.name} : « ${a.radioName.value.short} » à la radio`, ref: a.radioName.ref }] : []),
   ]
   if (e.station) list.push({ about: `« ${e.station.value} » : un contrôleur en service`, ref: e.station.ref })
   if (e.wind && 'stepDeg' in e.wind.value) {

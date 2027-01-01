@@ -422,6 +422,8 @@ export interface ReplyResult {
   slip?: Slip
   outcome: 'right' | 'faulty' | 'skipped'
   faults: Fault[]
+  /** After the mistakes, the pilot gave the right answer, by themselves. */
+  recovered?: true
 }
 
 export function replyResults({ slips }: OthersState, faults: Fault[]): ReplyResult[] {
@@ -430,7 +432,8 @@ export function replyResults({ slips }: OthersState, faults: Fault[]): ReplyResu
   return [
     ...slips.filter((x) => !x.lenient || x.answered || mine.some((f) => f.slip?.t === x.t)).map((slip): ReplyResult => {
       const its = mine.filter((f) => f.slip?.t === slip.t)
-      return { slip, outcome: its.length ? 'faulty' : slip.byApp ? 'skipped' : 'right', faults: its }
+      const recovered = its.length > 0 && ((slip.answered && !slip.byApp) || its.some((f) => f.saidLate))
+      return { slip, outcome: its.length ? 'faulty' : slip.byApp ? 'skipped' : 'right', faults: its, ...(recovered && { recovered }) }
     }),
     ...mine.filter((f) => !known(f)).map((f): ReplyResult => ({ slip: f.slip, outcome: 'faulty', faults: [f] })),
   ]

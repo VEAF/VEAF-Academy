@@ -69,7 +69,11 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
 
 **Fait** : le pilote écoute la fréquence, puis dit quelle piste est en service, combien d'avions volent, et où ils sont. Sur les quatre terrains, avec ou sans contrôleur. À valider : la durée de l'écoute, le nombre d'avions, et la règle « une patrouille compte pour un ».
 
-### 5. Les leçons courtes
+### 5. Un bilan plus clair
+
+**Fait** : un résumé en tête, les erreurs rattrapées comptées à part, et une copie prête pour Discord. À valider : ce qui compte comme « rattrapé ».
+
+### 6. Les leçons courtes
 
 **Fait** : quatre leçons de trois ou quatre fiches, sur le 360 de retardement, le circuit blanc, la remise de gaz et les erreurs des autres avions. Le pilote joue ensuite le même cas avec « À vous ». À valider : les textes, et la manœuvre de la remise de gaz. Pour plus tard : la remise de gaz ordonnée par la tour, et un avion qui n'écoute pas dans les vols tirés au hasard.
 
@@ -78,10 +82,9 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
 - **Examens officiels** : une bibliothèque d'exercices et d'examens, publiés par les instructeurs.
 - **Arrivées depuis une zone de combat**, avec Magic et le changement de fréquence.
 - **Une voix différente pour chaque ailier.**
-- **Un bilan plus clair** : un résumé en tête, les erreurs rattrapées comptées à part, et une copie prête pour Discord.
 - **Un petit lexique**, pour les débutants.
 - **Confort** : l'affichage sur téléphone, les réponses au clavier en pas à pas, et le réglage du volume.
-- **Sources et crédits** : les crédits et les documents d'abord, et la liste « À valider » à part.
+- **Sources et crédits** : **fait**. Les crédits et les documents d'abord, et la liste « À valider » à part.
 
 ### À plus long terme
 

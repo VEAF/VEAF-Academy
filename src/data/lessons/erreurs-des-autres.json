@@ -1,0 +1,169 @@
+{
+  "id": "erreurs-des-autres",
+  "order": 22,
+  "group": "short",
+  "exercise": "auto-information",
+  "title": "Les erreurs des autres avions",
+  "summary": "Sans contrôleur, personne ne corrige les autres à votre place. Vous entendez quatre erreurs, et vous répondez.",
+  "flight": {
+    "aircraft": "a10c",
+    "start": "arrival",
+    "from": "south",
+    "conditions": {
+      "wind": {
+        "fromDeg": 80,
+        "kt": 8
+      },
+      "temperatureC": 15,
+      "dewPointC": 8,
+      "qnhHpa": 1013
+    },
+    "others": [
+      {
+        "name": "Ninja",
+        "before": {
+          "call": 0,
+          "s": 301
+        },
+        "beforeWith": {
+          "f16c": {
+            "call": 0,
+            "s": 294
+          },
+          "fa18c": {
+            "call": 0,
+            "s": 270
+          },
+          "f14": {
+            "call": 0,
+            "s": 278
+          },
+          "f15e": {
+            "call": 0,
+            "s": 260
+          },
+          "m2000c": {
+            "call": 0,
+            "s": 266
+          }
+        }
+      }
+    ],
+    "slips": [
+      {
+        "runway": false,
+        "turn": true
+      },
+      {
+        "runway": false,
+        "turn": true
+      },
+      {
+        "runway": true,
+        "turn": false
+      },
+      {
+        "runway": false,
+        "turn": true
+      },
+      {
+        "runway": false,
+        "turn": true
+      },
+      {
+        "runway": false,
+        "turn": true
+      },
+      {
+        "runway": false,
+        "turn": true
+      },
+      {
+        "runway": false,
+        "turn": true
+      },
+      {
+        "runway": false,
+        "turn": true
+      },
+      {
+        "runway": false,
+        "turn": true
+      },
+      {
+        "runway": false,
+        "turn": true
+      },
+      {
+        "runway": false,
+        "turn": true
+      }
+    ],
+    "visitor": {
+      "name": "Nitro",
+      "when": "holding"
+    }
+  },
+  "startsLate": true,
+  "stopsEarly": true,
+  "announces": {
+    "arrival": "downwind"
+  },
+  "reviews": {},
+  "pauses": [
+    {
+      "title": "La mauvaise piste",
+      "step": "join-downwind",
+      "at": "mistake",
+      "mistake": "wrongRunway",
+      "mark": "other",
+      "gist": "Un avion annonce une autre piste que la piste en service.",
+      "doing": "Vous comparez chaque annonce avec la piste en service. Vous dites « négatif », son indicatif, puis la bonne piste.",
+      "why": "S'il se trompe vraiment, il arrive face à vous. S'il a mal parlé, il se corrige, et tout le monde le sait.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. « Négatif » en premier : règle donnée par la VEAF, sans document publié. Le reste est proposé pour l'exercice."
+      }
+    },
+    {
+      "title": "Il oublie sa place",
+      "step": "final",
+      "at": "mistake",
+      "mistake": "turn",
+      "mark": "other",
+      "gist": "Un avion entre derrière vous, et ne dit pas qu'il est numéro 2.",
+      "doing": "Vous dites où vous êtes, puis « numéro 2 derrière moi ».",
+      "why": "S'il ne parle pas de vous, il ne vous a peut-être pas vu. Votre position lui dit où regarder.",
+      "note": "Ici, pas de « négatif » : il a le droit d'être là. Il lui manque seulement une information.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. « Numéro 2 derrière moi » est donné par la VEAF. Le début de la phrase est proposé pour l'exercice."
+      }
+    },
+    {
+      "title": "Il s'aligne devant vous",
+      "step": "final",
+      "at": "mistake",
+      "mistake": "final",
+      "mark": "other",
+      "gist": "Un avion veut entrer sur la piste, et vous êtes en finale.",
+      "doing": "Vous répondez tout de suite : « négatif », son indicatif, et votre place en finale. S'il ne s'arrête pas, vous remettez les gaz.",
+      "why": "En finale, la piste est pour vous. Il doit rester au point d'attente jusqu'à ce que vous l'ayez dégagée.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Phrase proposée pour l'exercice, sur le modèle d'une phrase donnée par la VEAF."
+      }
+    },
+    {
+      "title": "Vous êtes sur la piste",
+      "step": "roll-out",
+      "at": "mistake",
+      "mistake": "runway",
+      "mark": "other",
+      "gist": "Un avion annonce sa finale, et vous n'avez pas encore dégagé la piste.",
+      "doing": "Vous dites « négatif », son indicatif, et que vous êtes sur la piste. Ensuite, vous roulez jusqu'à la prochaine sortie.",
+      "why": "Il ne vous voit peut-être pas au sol. Votre message lui laisse le temps de remettre les gaz.",
+      "note": "Commencez toujours par ce qui est urgent. « Négatif » dit tout de suite que quelque chose ne va pas.",
+      "ref": {
+        "toValidate": "Texte à relire par la VEAF. Phrase donnée par la VEAF en décembre 2026."
+      }
+    }
+  ]
+}

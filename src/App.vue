@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, shallowRef } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 import { readArrival, type Arrival } from './account/arrival'
 import { startAccount, useAccount } from './account/useAccount'
 import AccountView from './components/AccountView.vue'
@@ -33,14 +33,17 @@ import type { Context, Moment } from './feedback'
 import type { Outcome } from './progress/results'
 import type { Drawn } from './scenario/draw'
 import type { ScenarioFile } from './scenario/format'
+import { readLink } from './library/link'
+import { useLibrary } from './library/useLibrary'
 import { lessonFlown, lessonSeen as lessonSeenNow, lessonStarted, progressKey } from './progress/store'
 import { useReview } from './review/useReview'
 import { slipsBefore, useSettings } from './settings/useSettings'
 import { format, ui } from './ui'
 
 const settings = useSettings()
-const choices = useChoices(settings, useStored, slipsBefore)
-const { mode, goal, level, slips, plan, lessonId, lesson, drawLesson, draw, isToDraw, example, scenario, toHear } = choices
+const { exercises: library, state: libraryState, load: loadLibrary } = useLibrary()
+const choices = useChoices(settings, useStored, slipsBefore, library)
+const { mode, goal, level, slips, plan, lessonId, lesson, drawLesson, draw, isToDraw, example, scenario, toHear, pickedId } = choices
 /** The flight of a lesson that the pilot does in their turn, as an exercise. */
 const flown = shallowRef<Scenario>()
 /** The lesson of that flight: its result goes to it. */
@@ -124,7 +127,11 @@ function toFirstLesson() {
 /** An instructor reads the lessons again, and writes what they would change. The lesson waits meanwhile. */
 const { on: reviewOn, changes: reviewChanges, asked: reviewAsked, listOpen: reviewOpen } = useReview()
 const waits = computed(() => feedbackOpen.value || lexiconOpen.value || reviewOpen.value || reviewAsked.value !== undefined)
-const { account, offer } = useAccount()
+const { account, offer, pending } = useAccount()
+/** The exercise that a link asks for. It waits for the end of the flight, and for the list. */
+const linked = ref<number>()
+/** Why the link gives nothing. */
+const linkTrouble = ref('')
 /** The page of the account, and the link that opened it, if any. */
 const accountOpen = ref(false)
 const arrival = shallowRef<Arrival>()
@@ -136,6 +143,13 @@ function readAddress() {
     reviewOn.value = true
     // A flight of the pilot goes on: the button is there after it.
     reviewOpen.value = !running.value
+    return true
+  }
+  const exercise = readLink(location.hash)
+  if (exercise) {
+    history.replaceState(history.state, '', location.pathname + location.search)
+    linked.value = exercise
+    void loadLibrary()
     return true
   }
   const found = readArrival(location.hash)
@@ -151,6 +165,22 @@ function readAddress() {
   return true
 }
 onMounted(() => void startAccount(computed(() => started.value || tutorialOn.value)))
+/** Who is logged in changes which exercises are theirs. Not during a flight: « again » must find the same exercise. */
+watch([pending, offer, started, tutorialOn], ([waiting, , flies, learns], [waitedBefore, before]) => {
+  if (!waiting && !flies && !learns && (waitedBefore || before !== offer.value || libraryState.value !== 'ready')) void loadLibrary()
+})
+watch([linked, libraryState, started, tutorialOn], () => {
+  if (!linked.value || libraryState.value === 'waiting' || started.value || tutorialOn.value) return
+  settingsOpen.value = helpOpen.value = accountOpen.value = listening.value = false
+  cards.value = drawn.value = desk.value = undefined
+  if (library.value.some((x) => x.id === linked.value)) {
+    plan.value = 'library'
+    pickedId.value = linked.value
+    linkTrouble.value = ''
+  } else linkTrouble.value = libraryState.value === 'failed' ? ui.library.linkFailed : ui.library.linkGone
+  linked.value = undefined
+  window.scrollTo(0, 0)
+})
 async function closeAccount() {
   accountOpen.value = false
   arrival.value = undefined
@@ -220,6 +250,7 @@ async function backToScenarios() {
 
 function start() {
   flown.value = undefined
+  linkTrouble.value = ''
   // Its author knows it: nothing to read before.
   if (trial) return begin(draw(trial).scenario)
   if (plan.value === 'listen') {
@@ -397,6 +428,7 @@ useBack(() => away.value || waits.value, () => {
           <button type="button" class="link" @click="skipTutorial">{{ ui.tutorial.skip }}</button>
         </div>
       </div>
+      <p v-if="linkTrouble" role="alert" class="mb-4 rounded-md border-2 border-magenta px-3 py-2 font-bold">{{ linkTrouble }}</p>
       <ProgressOffer v-if="account" :name="account.name" />
       <div class="-mt-2 mb-1 flex justify-end gap-5 text-sm sm:-mt-4">
         <button ref="tutorialButton" type="button" class="link" @click="openTutorial">{{ ui.tutorial.title }}</button>

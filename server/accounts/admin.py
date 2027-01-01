@@ -38,6 +38,7 @@ def overview(db: Db) -> dict[str, Any]:
                 "name": x.name,
                 "origin": x.origin,
                 "admin": x.admin,
+                "instructor": x.instructor,
                 "password": x.password_hash is not None,
                 "created": x.created_at,
                 "lastLogin": x.last_login_at,
@@ -79,11 +80,22 @@ def cancel_invite(invite_id: int, db: Db) -> None:
         db.commit()
 
 
+class Right(BaseModel):
+    instructor: bool
+
+
 def _user(db: Db, user_id: int) -> User:
     user = db.get(User, user_id)
     if not user:
         raise Refused("not-found", 404)
     return user
+
+
+@router.put("/users/{user_id}/instructor", status_code=204)
+def set_instructor(user_id: int, body: Right, db: Db) -> None:
+    """It counts at once, on every device: the right is read at each request."""
+    _user(db, user_id).instructor = body.instructor
+    db.commit()
 
 
 @router.delete("/users/{user_id}", status_code=204)

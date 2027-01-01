@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, shallowRef } from 'vue'
-import { addInvite, cancelInvite, deleteUser, passwordLink, readOverview, Refusal, setPlaces, type Overview } from '../account/client'
+import { addInvite, cancelInvite, deleteUser, passwordLink, readOverview, Refusal, setInstructor, setPlaces, type Overview } from '../account/client'
 import { useAccount } from '../account/useAccount'
 import { format, ui } from '../ui'
 
@@ -66,6 +66,7 @@ const cancel = (id: number) => run(async () => {
   made.value = undefined
 })
 const createPasswordLink = (id: number, name: string) => run(async () => show({ ...(await passwordLink(id)), id, name }))
+const nameInstructor = (id: number, right: boolean) => run(async () => void (await setInstructor(id, right)))
 const remove = (id: number) => run(async () => {
   await deleteUser(id)
   asksDelete.value = undefined
@@ -127,13 +128,15 @@ async function copy() {
 
       <section class="mb-8">
         <h3 class="mb-2 font-bold">{{ format(texts.accounts, { count: view.users.length }) }}</h3>
+        <p class="mb-3 text-sm text-ink-soft">{{ texts.instructorHint }}</p>
         <ul class="border-t border-line">
           <li v-for="x in view.users" :key="x.id" class="border-b border-line py-2">
             <div class="flex flex-wrap items-center gap-x-4">
               <div class="min-w-52 flex-1">
-                <span class="font-bold">{{ x.name }}</span>, {{ texts.origins[x.origin] }}
+                <span class="font-bold">{{ x.name }}</span>, {{ texts.origins[x.origin] }}<template v-if="x.instructor">, {{ texts.instructor }}</template>
                 <p class="text-sm text-ink-soft">{{ format(texts.dates, { created: date(x.created), last: date(x.lastLogin) }) }}</p>
               </div>
+              <button v-if="!x.admin" type="button" class="link text-sm" :disabled="busy" @click="nameInstructor(x.id, !x.instructor)">{{ x.instructor ? texts.instructorOff : texts.instructorOn }}</button>
               <button v-if="x.password" type="button" class="link text-sm" :disabled="busy" @click="createPasswordLink(x.id, x.name)">{{ texts.reset }}</button>
               <button v-if="!x.admin" type="button" class="link text-sm text-bad" @click="asksDelete = x.id">{{ texts.delete }}</button>
             </div>

@@ -95,6 +95,13 @@
           ]
         },
       {
+        "ask": "Comment donner un exercice à tous les pilotes ?",
+        "answer": [
+          "Il faut un compte d'instructeur : l'administrateur donne ce droit. Dans l'éditeur, choisissez ensuite « {publish} ».",
+          "L'exercice apparaît à l'accueil, sous « {library} ». Avec « {copyLink} », vous obtenez une adresse qui l'ouvre directement, par exemple pour Discord."
+        ]
+      },
+      {
         "ask": "Où noter la piste, le vent ou le QNH ?",
         "answer": [
           "Dans le Scratchpad, sur la carte. Sur un téléphone, il est sous la carte. C'est l'équivalent du mod Scratchpad de DCS, avec les mêmes touches : Ctrl+Maj+X.",
@@ -256,7 +263,40 @@
     "free": "Entraînement libre",
     "freeHint": "L'app tire tout au hasard, sauf votre avion, votre indicatif et votre place.",
     "listen": "Écoute seule",
-    "listenHint": "Vous ne volez pas et vous ne parlez pas. Vous écoutez la fréquence, puis vous dites ce qui s'y passe."
+    "listenHint": "Vous ne volez pas et vous ne parlez pas. Vous écoutez la fréquence, puis vous dites ce qui s'y passe.",
+    "library": "Exercice d'un instructeur",
+    "libraryHint": "Un instructeur a préparé le vol. Vous choisissez votre niveau d'aide."
+  },
+  "library": {
+    "which": "Quel exercice ?",
+    "choose": "Choisissez un exercice dans la liste.",
+    "by": "Par {author}",
+    "noAuthor": "L'auteur n'a plus de compte",
+    "notNow": "Vous ne pouvez pas voler cet exercice pour l'instant.",
+    "link": "Lien de l'exercice",
+    "copyLink": "Copier le lien",
+    "linkCopied": "Lien copié.",
+    "linkGone": "Cet exercice n'est plus publié. Demandez un nouveau lien à l'instructeur, ou choisissez un autre vol.",
+    "linkFailed": "L'app n'a pas pu lire les exercices des instructeurs. Ouvrez le lien de nouveau dans un instant.",
+    "publish": "Publier",
+    "publishAgain": "Publier les changements",
+    "needsTitle": "Donnez d'abord un titre à ce scénario.",
+    "notPublished": "Pas publié : vous seul le voyez.",
+    "isPublished": "Publié : tous les pilotes le voient, avec votre pseudo.",
+    "changedSince": "Publié, mais les pilotes ne voient pas encore vos derniers changements.",
+    "published": "Exercices publiés",
+    "publishedHint": "Tous les pilotes les voient à l'accueil, même sans compte. Pour en ajouter un, ouvrez un scénario, puis choisissez « Publier ».",
+    "nonePublished": "Aucun exercice publié.",
+    "withdraw": "Retirer",
+    "withdrawAsk": "Les pilotes ne verront plus cet exercice, et son lien ne marchera plus. Vos scénarios ne changent pas.",
+    "withdrawn": "« {title} » est retiré.",
+    "cancel": "Annuler",
+    "errors": {
+      "forbidden": "Votre compte n'a pas le droit de faire cela. Demandez à l'administrateur.",
+      "gone": "Cet exercice n'est plus publié. Vous pouvez le publier de nouveau.",
+      "library-full": "Il y a trop d'exercices publiés. Retirez-en un d'abord.",
+      "unavailable": "Le service ne répond pas pour l'instant. Réessayez plus tard."
+    }
   },
   "listenOnly": {
     "which": "Quelle fréquence ?",
@@ -903,6 +943,7 @@
       "Votre progression dans les leçons : commencée, vue, et pour l'exercice le meilleur et le dernier résultat (la date, le nombre d'erreurs, les fiches à revoir). Sans compte, elle reste dans ce navigateur. « Repartir de zéro » l'efface.",
       "Votre mot de passe, sous une forme qui ne permet pas de le relire. Avec Discord : votre identifiant Discord, et pas de mot de passe.",
       "La date de création du compte et celle de la dernière connexion.",
+      "Si vous êtes instructeur : les exercices que vous publiez. Tout le monde les voit, avec votre pseudo. Si vous supprimez le compte, ils restent, sans votre pseudo. Retirez-les avant si vous ne voulez pas les laisser.",
       "Un cookie, qui sert seulement à rester connecté pendant 90 jours. Avec Discord, un autre cookie sert pendant la connexion, 10 minutes au plus.",
       "Pas d'adresse mail, pas de publicité ni de mesure d'audience. Le compte ne garde pas vos vols : seulement ces résultats.",
       "Avec ou sans compte, ce navigateur garde le déroulement de vos 10 derniers vols. Il ne part que si vous le joignez à un signalement. Vous pouvez l'effacer dans les réglages.",
@@ -911,7 +952,7 @@
       "Votre adresse IP sert à limiter les essais de mot de passe et le nombre de messages envoyés. Elle reste en mémoire une heure environ, et n'est pas enregistrée avec le compte.",
       "Avec ou sans compte, le serveur web écrit aussi votre adresse IP dans son journal, comme la plupart des sites. Les anciennes lignes s'effacent au fur et à mesure.",
       "Avec Discord, l'app lit vos rôles sur le serveur de la VEAF au moment de la connexion, et ne les garde pas.",
-      "Quand vous supprimez le compte, tout est effacé tout de suite. Une sauvegarde du serveur peut encore le contenir quelque temps."
+      "Quand vous supprimez le compte, tout le reste est effacé tout de suite. Une sauvegarde du serveur peut encore le contenir quelque temps."
     ],
     "discordResults": {
       "complet": "Toutes les places sont prises, et ce compte Discord n'a pas de rôle de membre ou de cadet de la VEAF. Vous pouvez voler sans compte.",
@@ -963,6 +1004,10 @@
         "admin": "administrateur"
       },
       "dates": "Créé le {created}, dernière connexion le {last}",
+      "instructor": "instructeur",
+      "instructorOn": "Nommer instructeur",
+      "instructorOff": "Retirer le droit d'instructeur",
+      "instructorHint": "Un instructeur publie des exercices pour tous les pilotes, avec son pseudo. Il voit le bouton « Publier » quand il rouvre l'app.",
       "reset": "Lien de mot de passe",
       "resetHint": "Donnez ce lien à {name}. Il marche une seule fois, pendant 48 heures.",
       "delete": "Supprimer",

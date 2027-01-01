@@ -21,6 +21,7 @@ What is done, next and dropped is in `docs/FEUILLE-DE-ROUTE.md`: a pull request 
 - `src/exercise/live.ts`: real-time mode. The aircraft flies alone; the pilot's messages have windows, described by `calls` in the exercise data.
 - `src/audio/lines.ts`: which sentence goes with which sound file. `player.ts` plays them, `parts.ts` joins the labels of a composed sentence.
 - `src/library`: the exercises published by the instructors, read from the accounts service (`server/accounts/library.py`).
+- `src/exam`: the official exams. The service draws the flight and keeps the results (`server/accounts/exams.py`); the mark is the count of the report (`markOf` in `src/report.ts`).
 - `src/components`: Vue interface, SVG charts.
 - `src/data`: aircraft, airfields, maps, exercises, French texts, sources. `schema.ts` describes them.
 - `tools`: scripts that are not part of the app.

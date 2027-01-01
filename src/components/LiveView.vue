@@ -7,6 +7,8 @@ import * as history from '../journal/history'
 import * as engine from '../journal/live'
 import { useJournal } from '../journal/useJournal'
 import { cardAt, lessonOfFlight, type LessonPlace } from '../exercise/lesson'
+import type { Mark } from '../exam/format'
+import { markOf } from '../report'
 import { liveOutcome, type Outcome } from '../progress/results'
 import { circuitCorners, neutralCorners } from '../exercise/reference'
 import { turnNow } from '../exercise/traffic'
@@ -48,9 +50,9 @@ import ScratchpadBox from './ScratchpadBox.vue'
 import { liveTitle } from './titles'
 import WeatherMessage from './WeatherMessage.vue'
 
-/** `asking`: the app asks the pilot something, over this flight. `tutorial`: it shows how to use the app, so this flight is not one of the pilot's. */
-const props = defineProps<{ scenario: Scenario; exam: boolean; level: 'choose' | 'compose'; asking?: boolean; tutorial?: boolean }>()
-const emit = defineEmits<{ flying: [now: boolean]; again: []; home: []; lesson: [place: LessonPlace]; result: [outcome: Outcome] }>()
+/** `asking`: the app asks the pilot something, over this flight. `tutorial`: it shows how to use the app, so this flight is not one of the pilot's. `official`: the result of this exam counts, so it ends once. */
+const props = defineProps<{ scenario: Scenario; exam: boolean; level: 'choose' | 'compose'; asking?: boolean; tutorial?: boolean; official?: boolean }>()
+const emit = defineEmits<{ flying: [now: boolean]; again: []; home: []; lesson: [place: LessonPlace]; result: [outcome: Outcome, mark: Mark] }>()
 const showReference = defineModel<boolean>('showReference', { required: true })
 const s = props.scenario
 /** At the moment shown, and in the flight itself: on some airfields, the runway changes on the way. */
@@ -72,7 +74,7 @@ const seed = ref(Math.floor(Math.random() * 1e6))
 const heading = ref<HTMLElement>()
 watch(() => session.value.phase === 'flying' && !broken.value, (now) => emit('flying', now), { immediate: true })
 // The tutorial is not a flight of the pilot. A flight taken again after its report counts again.
-watch(() => session.value.phase !== 'flying', (over) => over && !props.tutorial && emit('result', liveOutcome(s, session.value)))
+watch(() => session.value.phase !== 'flying', (over) => over && !props.tutorial && emit('result', liveOutcome(s, session.value), markOf(s, session.value)))
 const talkButton = ref<HTMLButtonElement>()
 /** On a computer, at the same place as the one that opens the choice: right below the sentence that is ready. On a phone, the one of the bar does both, under the thumb. */
 const openButton = ref<HTMLButtonElement>()
@@ -508,7 +510,7 @@ const look = (index: number) => (shown.value = index === film.value.length - 1 ?
 const review = (index: number) => look(history.retryIndex(film.value, film.value[index]!.session.faults.at(-1)!.backToT))
 const backToPresent = () => (shown.value = undefined)
 const nothingLeft = computed(() => flying.value && engine.nothingLeft(s, session.value))
-const canComeBack = computed(() => session.value.phase === 'finished' && stepBack(s, session.value.route[session.value.stepIndex]!) !== undefined)
+const canComeBack = computed(() => !props.official && session.value.phase === 'finished' && stepBack(s, session.value.route[session.value.stepIndex]!) !== undefined)
 function comeBack() {
   explained.value = undefined
   draft.value = undefined
@@ -587,7 +589,7 @@ const log = computed(() => {
 })
 const title = computed(() => {
   if (over.value) return view.value.phase === 'stopped' ? ui.report.stopped : props.exam ? ui.examFinished : ui.finishedTitle
-  return props.exam ? ui.goals.exam : liveTitle(s, view.value)
+  return props.official ? ui.exams.name : props.exam ? ui.goals.exam : liveTitle(s, view.value)
 })
 watch([() => session.value.phase, () => shown.value === undefined], async () => {
   await nextTick()
@@ -682,6 +684,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
             <p class="mb-3 border-l-4 border-bad bg-bad-pale px-3 py-2">{{ flown.interpolate(stopReason) }}</p>
             <button v-if="!exam && lastFault" type="button" class="btn-main mb-5 w-full" @click="retry(lastFault)">{{ ui.faults.retry }}</button>
           </template>
+          <slot name="verdict"></slot>
           <LiveReport :scenario="s" :session="session" :can-retry="!exam" :exam="exam" @retry="retry" @card="readCard" />
           <AfterFlight :can-come-back="canComeBack" :has-lesson="lesson !== undefined" :exam="exam" @lesson="lesson && see({ lesson })" @again="emit('again')" @home="emit('home')" @back="comeBack" />
         </template>

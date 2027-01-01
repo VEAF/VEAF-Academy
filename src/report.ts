@@ -1,4 +1,5 @@
 /** The report of a flight: what it counts, and its copy for Discord. */
+import type { Mark } from './exam/format'
 import { faultTitle, titleOf } from './components/titles'
 import { results, type Fault, type LiveSession, type Result } from './exercise/live'
 import { scenarioAt, scenarioOfStep, laps, type Route } from './exercise/route'
@@ -30,6 +31,12 @@ export function countsOf(all: readonly Pick<Result, 'outcome' | 'recovered'>[]):
     toReview: count((x) => x.outcome === 'faulty' && !x.recovered),
     unsaid: count((x) => x.outcome === 'unsaid'),
   }
+}
+
+/** The mark of a flight in real time: what its report counts. */
+export function markOf(s: Scenario, session: LiveSession): Mark {
+  const { right, total } = countsOf([...results(s, session), ...replyResults(session, session.faults)])
+  return { right, total, stopped: session.phase === 'stopped' }
 }
 
 /** Step by step, the app asks again until the answer is right: there is nothing to recover. `skipped`: places in the route. */

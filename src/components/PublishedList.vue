@@ -4,6 +4,7 @@ import { withdrawExercise } from '../account/client'
 import { useAccount } from '../account/useAccount'
 import { useLibrary, type Exercise } from '../library/useLibrary'
 import { format, ui } from '../ui'
+import ExamSetting from './ExamSetting.vue'
 import LinkButton from './LinkButton.vue'
 import { whyRefused } from './publishing'
 
@@ -53,6 +54,7 @@ async function withdraw(x: Exercise) {
           <LinkButton :id="x.id" :title="titleOf(x)" />
           <button v-if="asks !== x.id" type="button" class="link" :aria-label="about(texts.withdraw, x)" @click="asks = x.id">{{ texts.withdraw }}</button>
         </div>
+        <ExamSetting v-if="x.mine && x.file" :exercise="x" :title="titleOf(x)" />
         <div v-if="asks === x.id" class="my-2 rounded-md border border-bad p-3">
           <p class="mb-3">{{ texts.withdrawAsk }}</p>
           <div class="flex gap-3">

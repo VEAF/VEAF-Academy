@@ -32,6 +32,7 @@ La version du 1er janvier ajoute :
 - **Approche ILS** à Batumi et à Kobuleti.
 - **Approche TACAN** à Kutaisi, Batumi et Kobuleti, avec son cadran et le DME.
 - **Trafic** : des avions seuls et des patrouilles arrivent, partent ou font des tours de piste, au hasard.
+- **Écoute seule** : le pilote écoute la fréquence, puis dit ce qui s'y passe.
 
 ## Ensuite
 

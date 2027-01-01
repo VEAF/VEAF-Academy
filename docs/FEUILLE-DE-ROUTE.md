@@ -11,7 +11,7 @@ L'app est en ligne : <https://academy.veaf.org>.
 |---|---|---|
 | v1.0 | 27 décembre 2026 | Les procédures et la radio autour d'un terrain, seul ou en patrouille, avec ou sans contrôleur. Leçons, pas à pas, temps réel et examen blanc, avec six avions |
 | Version du 28 décembre | 28 décembre 2026 | La voix à la demande, et les nouveautés ci-dessous |
-| Version du 1er janvier | 1er janvier 2027 | Les quatre terrains avec ou sans contrôleur, les approches aux instruments et le trafic |
+| Version du 1er janvier | 1er janvier 2027 | Les quatre terrains avec ou sans contrôleur, les approches aux instruments, le trafic, les examens et les nouveautés ci-dessous |
 
 La version du 28 décembre ajoute :
 
@@ -33,6 +33,13 @@ La version du 1er janvier ajoute :
 - **Approche TACAN** à Kutaisi, Batumi et Kobuleti, avec son cadran et le DME.
 - **Trafic** : des avions seuls et des patrouilles arrivent, partent ou font des tours de piste, au hasard.
 - **Écoute seule** : le pilote écoute la fréquence, puis dit ce qui s'y passe.
+- **Exercices et examens des instructeurs** : un instructeur les publie, et les pilotes les trouvent à l'accueil. Les résultats des examens restent dans l'app.
+- **Bilan plus clair** : un résumé en tête, les erreurs rattrapées à part, et une copie pour Discord.
+- **Quatre leçons courtes** : le 360 de retardement, le circuit blanc, la remise de gaz et les erreurs des autres avions.
+- **Lexique** : les mots et les sigles, pour les débutants.
+- **Points en alphabet radio** : « November », « Sierra », « Echo » et « Whiskey » à Batumi, Krasnodar et Kobuleti.
+- **Confort** : l'affichage sur téléphone, les réponses au clavier en pas à pas, et le réglage du volume.
+- **Sources et crédits** : les crédits et les documents d'abord, et la liste « À valider » à part.
 
 ## Ensuite
 

@@ -34,7 +34,10 @@ export interface SpokenLine {
 export type Joint = '-' | '_' | '~'
 
 /** A sentence with its own sound, or one put together from pieces. `joints`: what comes before each piece but the first. */
-export type Sound = SpokenLine | { parts: SpokenLine[]; joints?: Joint[] }
+export type Sound = (SpokenLine | { parts: SpokenLine[]; joints?: Joint[] }) & {
+  /** The place in their flight of the wingman who says it: 2, 3 or 4. The voice on demand gives a voice to some of them. */
+  wing?: number
+}
 
 /**
  * How the pieces of a composed sentence are put together, in seconds. Each sound has `margin` before and
@@ -138,9 +141,15 @@ function cutWithJoints(s: Scenario, who: SpokenLine['who'], text: string): { lin
 const cut = (s: Scenario, who: SpokenLine['who'], text: string): SpokenLine[] => cutWithJoints(s, who, text).map((x) => x.line)
 const joined = (pieces: ReturnType<typeof cutWithJoints>): Sound => ({ parts: pieces.map((x) => x.line), joints: pieces.slice(1).map((x) => x.joint) })
 
-/** What is heard for a sentence on screen. With a callsign that the pilot chooses, it is put together from pieces. */
-export const soundOf = (s: Scenario, { who, text }: Pick<SpokenLine, 'who' | 'text'>): Sound =>
-  s.exercise.callsign === 'chosen' && chosenCallsign.test(text) ? joined(cutWithJoints(s, who, text)) : spokenText(s, who, text)
+/** « Archer 2 » is a wingman. « Archer » and « Archer leader » are not. */
+const wingOf = (callsign = ''): number => members.findIndex((x) => x.short === callsign.split(' ')[1]) + 1
+
+/** What is heard for a sentence on screen. With a callsign that the pilot chooses, it is put together from pieces. `callsign`: who talks. */
+export function soundOf(s: Scenario, { who, text, callsign }: Pick<SpokenLine, 'who' | 'text'> & { callsign?: string }): Sound {
+  const sound = s.exercise.callsign === 'chosen' && chosenCallsign.test(text) ? joined(cutWithJoints(s, who, text)) : spokenText(s, who, text)
+  const wing = who === 'other' ? wingOf(callsign) : 0
+  return wing > 1 ? { ...sound, wing } : sound
+}
 
 /** The same, for a sentence made of labels. */
 export const soundOfLabels = (s: Scenario, labels: string[]): Sound =>

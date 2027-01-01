@@ -11,6 +11,9 @@ WORKDIR /app/model
 # The model is too big for Git. Where it comes from, and who must be named: see README.md.
 ADD --checksum=sha256:108bce68edc7fa62f42476efa2c1373b5866ee3166d3b75e860cf0fbb5e115f8 --chmod=644 https://github.com/VEAF/VEAF-Academy/releases/download/voice-1/academy-voice.onnx ./
 ADD --checksum=sha256:788d05f615f5a8d085fd321fce69b80aa5260ed4eab076e5d6030466e32f6de7 --chmod=644 https://github.com/VEAF/VEAF-Academy/releases/download/voice-1/academy-voice.onnx.json ./
+# Two wingmen: the voice « upmc » of Piper, as it is, under CC BY-SA 4.0.
+ADD --checksum=sha256:5fb1f33170653efe62f5d209d7c89743c5402e24e6010cb0b66cd39ec836e315 --chmod=644 https://huggingface.co/rhasspy/piper-voices/resolve/8d2c956a41f53fda9e69322732b123196795ab29/fr/fr_FR/upmc/medium/fr_FR-upmc-medium.onnx ./
+ADD --checksum=sha256:ee6df9a4ee72b042c0f8dc666bf3045c8a0c126c71b7bc5e45d2c61bcbdf8954 --chmod=644 https://huggingface.co/rhasspy/piper-voices/resolve/8d2c956a41f53fda9e69322732b123196795ab29/fr/fr_FR/upmc/medium/fr_FR-upmc-medium.onnx.json ./
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-cache

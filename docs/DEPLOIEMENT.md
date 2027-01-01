@@ -132,7 +132,7 @@ Si on change la voix de tous les sons, les adresses restent les mêmes : un pilo
 Ce service dit chaque phrase au moment où l'app en a besoin.
 S'il est arrêté, en panne ou trop lent, l'app joue les sons qu'elle a déjà. Une phrase sans son s'affiche, et le vol continue.
 
-Il lui faut deux cœurs au plus, 768 Mo de mémoire au plus, et 2 Go de disque : l'image, et 1 Go au plus de phrases gardées.
+Il lui faut deux cœurs au plus, 1 Go de mémoire au plus, et 2 Go de disque : l'image, et 1 Go au plus de phrases gardées.
 Ces limites sont dans `docker-compose.yml`. Il n'a ni secret, ni donnée à sauvegarder.
 
 ### Installer la voix

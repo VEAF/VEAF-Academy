@@ -28,9 +28,13 @@ class Busy(Exception):
     """Too many sentences are already waiting, for everybody or for this visitor."""
 
 
-def fingerprint(model: Path) -> str:
-    with model.open("rb") as file:
-        return hashlib.file_digest(file, "sha256").hexdigest()
+def fingerprint(*models: Path) -> str:
+    """Of all the models: another one, and the cache forgets the sounds."""
+    found = []
+    for model in models:
+        with model.open("rb") as file:
+            found.append(hashlib.file_digest(file, "sha256").hexdigest())
+    return "-".join(found)
 
 
 class Studio:

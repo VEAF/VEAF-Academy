@@ -4,6 +4,7 @@ import asyncio
 import json
 import threading
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 import httpx
@@ -92,6 +93,21 @@ def test_pieces_cannot_make_a_speech(sentences: Sentences) -> None:
         sentences.find(f"{A}-{A}-{A}")
 
 
+def test_a_wingman_has_a_voice(sentences: Sentences) -> None:
+    sentences.lines[A]["who"] = sentences.lines[B]["who"] = "other"
+    said = sentences.find(f"{A}_{B}")
+    for place, who in (("2", "pierre"), ("3", "jessica"), ("4", "other")):
+        assert sentences.find(f"{A}_{B}", place) == replace(said, who=who)
+    for asked, place in ((A, "1"), (A, "5"), (A, ""), (C, "2"), (D, "2")):
+        with pytest.raises(Unknown):
+            sentences.find(asked, place)
+    # Their model takes more memory. Number 4 has the other one.
+    sentences.lines[A]["spoken"] = "x" * 131
+    assert sentences.find(A, "4")
+    with pytest.raises(Unknown):
+        sentences.find(A, "2")
+
+
 def test_the_real_list_can_be_read() -> None:
     sentences = Sentences(LIST)
     assert len(sentences.lines) > 2000
@@ -157,6 +173,19 @@ def test_a_sound_is_made_once(client: httpx.AsyncClient, voice: FakeVoice) -> No
         assert first.headers["content-type"] == "audio/mpeg"
         assert first.content == same.content == (await client.get(path)).content
         assert voice.said == [("pilot", "Rocket, impair à gauche.")]
+
+    asyncio.run(scene())
+
+
+def test_each_wingman_has_a_sound(client: httpx.AsyncClient, voice: FakeVoice, sentences: Sentences) -> None:
+    sentences.lines[A]["who"] = "other"
+
+    async def scene() -> None:
+        path = f"/voice/clean/{A}.mp3"
+        found = await _get(client, *(f"{path}?v=2{x}" for x in ("", "&as=2", "&as=3")))
+        assert [x.status_code for x in found] == [200] * 3
+        assert sorted(who for who, _ in voice.said) == ["jessica", "other", "pierre"]
+        assert (await client.get(f"{path}?as=pilot")).status_code == 404
 
     asyncio.run(scene())
 

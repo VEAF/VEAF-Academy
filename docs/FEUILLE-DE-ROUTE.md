@@ -11,7 +11,7 @@ L'app est en ligne : <https://academy.veaf.org>.
 |---|---|---|
 | v1.0 | 27 décembre 2026 | Les procédures et la radio autour d'un terrain, seul ou en patrouille, avec ou sans contrôleur. Leçons, pas à pas, temps réel et examen blanc, avec six avions |
 | Version du 28 décembre | 28 décembre 2026 | La voix à la demande, et les nouveautés ci-dessous |
-| Version du 1er janvier | 1er janvier 2027 | Les quatre terrains avec ou sans contrôleur, les approches aux instruments et le trafic |
+| Version du 1er janvier | 1er janvier 2027 | Les quatre terrains avec ou sans contrôleur, les approches aux instruments, le trafic, les examens et les nouveautés ci-dessous |
 
 La version du 28 décembre ajoute :
 
@@ -33,6 +33,13 @@ La version du 1er janvier ajoute :
 - **Approche TACAN** à Kutaisi, Batumi et Kobuleti, avec son cadran et le DME.
 - **Trafic** : des avions seuls et des patrouilles arrivent, partent ou font des tours de piste, au hasard.
 - **Écoute seule** : le pilote écoute la fréquence, puis dit ce qui s'y passe.
+- **Exercices et examens des instructeurs** : un instructeur les publie, et les pilotes les trouvent à l'accueil. Les résultats des examens restent dans l'app.
+- **Bilan plus clair** : un résumé en tête, les erreurs rattrapées à part, et une copie pour Discord.
+- **Quatre leçons courtes** : le 360 de retardement, le circuit blanc, la remise de gaz et les erreurs des autres avions.
+- **Lexique** : les mots et les sigles, pour les débutants.
+- **Points en alphabet radio** : « November », « Sierra », « Echo » et « Whiskey » à Batumi, Krasnodar et Kobuleti.
+- **Confort** : l'affichage sur téléphone, les réponses au clavier en pas à pas, et le réglage du volume.
+- **Sources et crédits** : les crédits et les documents d'abord, et la liste « À valider » à part.
 
 ## Ensuite
 
@@ -85,13 +92,16 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
 
 **Fait** : quatre leçons de trois ou quatre fiches, sur le 360 de retardement, le circuit blanc, la remise de gaz et les erreurs des autres avions. Le pilote joue ensuite le même cas avec « À vous ». À valider : les textes, et la manœuvre de la remise de gaz. Pour plus tard : la remise de gaz ordonnée par la tour, et un avion qui n'écoute pas dans les vols tirés au hasard.
 
+### 9. Une voix pour chaque ailier
+
+**Fait** : le 2 et le 3 ont chacun leur voix, dans toutes les patrouilles. Le 4 garde la voix des autres pilotes : il en manque une troisième qui soit naturelle.
+
 ### Puis, sans ordre pour l'instant
 
 - **Examens officiels** : **fait**, en deux livraisons. Les choix de la conception restent à valider.
   - La bibliothèque. Un instructeur publie un exercice depuis l'éditeur, et tous les pilotes le trouvent à l'accueil ou avec un lien. L'administrateur nomme les instructeurs.
   - Les examens. L'instructeur choisit un seuil de réussite et la façon de parler. Les résultats restent dans l'app, et il faut un compte (décision de la VEAF du 1er janvier 2027).
 - **Arrivées depuis une zone de combat** : **fait**, sur les quatre terrains, avec ou sans contrôleur. Le pilote quitte Magic, change de fréquence, puis appelle le terrain. À valider : les phrases avec « RTB », les délais, les directions possibles et les textes des deux leçons.
-- **Une voix différente pour chaque ailier.**
 - **Sources et crédits** : **fait**. Les crédits et les documents d'abord, et la liste « À valider » à part.
 
 ### À plus long terme

@@ -1342,6 +1342,8 @@ export interface Result {
   /** `unsaid`: nothing to blame, for instance because the tower never asked for it. */
   outcome: 'right' | 'faulty' | 'skipped' | 'unsaid'
   faults: Fault[]
+  /** After the mistakes, the pilot said it right, by themselves. */
+  recovered?: true
 }
 
 /** What became of each message of the pilot. */
@@ -1355,7 +1357,8 @@ export function results(s: Scenario, session: LiveSession): Result[] {
     if ((x.line.optional || needless(s, session, x)) && !faults.length && !session.log.some((said) => said.line === line)) return []
     const passed = session.log.find((said) => said.who === 'pilot' && said.line === line && said.passed)
     const outcome = faults.length ? 'faulty' : !passed ? 'unsaid' : passed.byApp ? 'skipped' : 'right'
-    return [{ id: x.id, line, outcome, faults }]
+    const recovered = faults.length > 0 && ((passed && !passed.byApp) || faults.some((f) => f.saidLate))
+    return [{ id: x.id, line, outcome, faults, ...(recovered && { recovered }) }]
   })
   const elsewhere = all.filter((f) => !lines.some((x) => sameLine(x.id, f.id)))
   const first = elsewhere.filter((f, i) => elsewhere.findIndex((x) => sameLine(x.id, f.id)) === i)

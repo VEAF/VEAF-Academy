@@ -557,7 +557,35 @@
     "waited": "Un plus : vous avez dit que vous attendiez. « {text} »",
     "replies": "Réponses aux autres avions",
     "reply": "Réponse à {callsign}",
-    "needless": "Message à un autre avion"
+    "needless": "Message à un autre avion",
+    "recovered": "Rattrapé",
+    "toReview": "À revoir",
+    "counts": {
+      "recovered": "Rattrapés : {n}. Il y a eu une erreur, puis vous avez passé le bon message.",
+      "toReview": "À revoir : {n}. L'erreur n'a pas été corrigée ensuite.",
+      "unsaid": "Pas passés : {n}. L'échange n'est pas allé jusque-là.",
+      "skipped": "Sautés : {n}. L'app a parlé à votre place."
+    },
+    "stepScore": "Étapes sans erreur : {n} sur {total}.",
+    "copy": {
+      "button": "Copier pour Discord",
+      "done": "Le bilan est copié. Collez-le sur Discord.",
+      "byHand": "Le navigateur refuse la copie. Copiez ce texte vous-même :",
+      "title": "VEAF-Academy, bilan",
+      "runway": "piste {runway}",
+      "right": "Messages sans erreur : {n} sur {total}",
+      "recovered": "Rattrapés : {n}",
+      "toReview": "À revoir : {n}",
+      "unsaid": "Pas passés : {n}",
+      "skipped": "Sautés : {n}",
+      "stepsRight": "Étapes sans erreur : {n} sur {total}",
+      "stepsWrong": "Étapes avec une erreur : {n}",
+      "item": "- {title} : {why}",
+      "said": "{why}, « {text} »",
+      "actions": "actions {n}",
+      "radio": "radio {n}",
+      "more": "- … et {n} de plus"
+    }
   },
   "settings": {
     "flights": {

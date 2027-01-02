@@ -13,7 +13,7 @@ import { everyDepartingCall } from '../exercise/departing'
 import { everyFlownCall } from '../exercise/flown'
 import { everyLanderCall } from '../exercise/lander'
 import { everyKeptPlace } from '../exercise/spacing'
-import { everyWingCall } from '../exercise/wingmen'
+import { everyHandoverCall, everyWingCall } from '../exercise/wingmen'
 import { afterwards, replyLabels, replySentences, visitorCalls } from '../exercise/slips'
 import { everyQuestion, everyShortAnswer } from '../exercise/questions'
 import { turnNumbers, turnText, withTurn } from '../exercise/turn'
@@ -67,8 +67,8 @@ const spell = (text: string, runways: string[], known: Record<string, string> = 
     .replace(/(\d)\s(?=\d{3}\b)/g, '$1')
     .replace(/\sft\b/g, ' pieds')
 
-/** For every exercise and every voice. « QNH » is in one word: letter by letter, the voice often says « ande » or « éne ». Read as in French, « break » loses its end, and « main » after it is said in English. « dix » loses its end before a word in « d »: « A dix dégageant ». « November » loses its end too. « Magic » is said as in English (asked by the VEAF). */
-const SAID_EVERYWHERE = { QNH: 'cuhènache', '\\bbreak\\b': 'brèque', '\\bdix (?=d)': 'disse ', November: 'Novemmbeur', Magic: 'Madjik' }
+/** For every exercise and every voice. « QNH » is in one word: letter by letter, the voice often says « ande » or « éne ». Read as in French, « break » loses its end, and « main » after it is said in English. « dix » loses its end before a word in « d »: « A dix dégageant ». « November » loses its end too. « Magic » is said as in English (asked by the VEAF). A level is said in words. */
+const SAID_EVERYWHERE = { QNH: 'cuhènache', '\\bbreak\\b': 'brèque', '\\bdix (?=d)': 'disse ', November: 'Novemmbeur', Magic: 'Madjik', FL100: 'niveau cent' }
 
 const typesSpoken = Object.fromEntries(Object.values(aircraft).flatMap(({ radioName }) => (radioName ? [[radioName.value.short, radioName.value.spoken]] : [])))
 
@@ -183,11 +183,12 @@ function waitSounds(s: Scenario, { waiting, ...line }: PilotLine): Sound[] {
   return [...waitLegs.map((leg) => soundOf(s, { who: 'pilot', text: waitSentence(s, mine, leg).text })), soundOfLabels(s, waitLabels(s, mine))]
 }
 
-/** The steps of those who never come back from a mission: only the pilot does. */
+/** The steps of those who never come back from a mission, nor go to the AWACS: only the pilot does. */
 const usualSteps = (s: Scenario) => {
-  const { mission, steps } = s.exercise
+  const { mission, handover, steps } = s.exercise
   const tunes = new Set(steps.filter((x) => x.options.some((o) => o.orders.some((y) => y.do === 'tune'))).map((x) => x.id))
-  return reachable({ ...s, exercise: { ...s.exercise, mission: undefined } }).filter((id) => id !== mission?.value.step && !tunes.has(id))
+  const withAwacs = [mission?.value.step, handover?.value.step, handover?.value.call]
+  return reachable({ ...s, handover: undefined, exercise: { ...s.exercise, mission: undefined, handover: undefined } }).filter((id) => !withAwacs.includes(id) && !tunes.has(id))
 }
 
 /** What the last wingman hears: the leader, in the voice of another pilot, and all those that the leader hears. */
@@ -226,6 +227,7 @@ export function allSpokenLines(s: Scenario): SpokenLine[] {
       ...everyQuestion(s, [callsignOf().short]).map((x) => soundOf(s, x)),
       ...everyHelicopterCall(s, callsignOf().short).map((text) => soundOf(s, { who: 'other', text })),
       ...everyWingCall(s).map((x) => soundOf(s, x)),
+      ...everyHandoverCall(s).map((x) => soundOf(s, x)),
       ...[...everyLanderCall(s), ...everyFlownCall(s), ...everyDepartingCall(s)].map((x) => soundOf(s, x)),
       ...[...everyCall(s), ...everyKeptPlace(s)].map((text) => soundOf(s, { who: 'other', text })),
     ]),

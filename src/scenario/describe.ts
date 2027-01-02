@@ -72,7 +72,7 @@ export function describeDrawn({ kind, scenario: s }: Drawn): { title: string; li
   return {
     title: [valueName('flight', kind.flight), valueName('airfield', kind.airfield), kind.controlled ? drawn.controlled : drawn.free].join(', '),
     lines: [
-      [s.aircraft.name, s.callsign.short, valueName('wingmen', kind.wingmen), ...(kind.wingmen ? [valueName('role', kind.role)] : []), ...(kind.flight === 'departure' && kind.wingmen === 1 ? [valueName('together', s.together)] : []), ...(kind.flight === 'arrival' ? [valueName('from', s.from)] : []), ...(s.mission ? [texts.names.mission] : []), ...(s.radio ? [texts.names.radio] : []), ...(kind.flight === 'arrival' && kind.points && s.points ? [texts.names.points] : [])].join(' · '),
+      [s.aircraft.name, s.callsign.short, valueName('wingmen', kind.wingmen), ...(kind.wingmen ? [valueName('role', kind.role)] : []), ...(kind.flight === 'departure' && kind.wingmen === 1 ? [valueName('together', s.together)] : []), ...(kind.flight === 'arrival' ? [valueName('from', s.from)] : []), ...(s.mission ? [texts.names.mission] : []), ...(s.radio ? [texts.names.radio] : []), ...(s.handover ? [texts.names.handover] : []), ...(kind.flight === 'arrival' && kind.points && s.points ? [texts.names.points] : [])].join(' · '),
       [format(drawn.runway, { runway: s.runway }), format(drawn.wind, { from: valueName('windFromDeg', s.wind.fromDeg), kt: valueName('windKt', s.wind.kt) }), ...(s.conditions ? [valueName('temperatureC', s.conditions.temperatureC)] : []), ...((s.conditions?.qnhHpa ?? s.qnhHpa) ? [format(drawn.qnh, { qnh: (s.conditions?.qnhHpa ?? s.qnhHpa)! })] : [])].join(' · '),
       there.length ? there.join(' · ') + (mistakes ? drawn.mistakes : '') : drawn.nobody,
     ],

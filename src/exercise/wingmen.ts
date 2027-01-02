@@ -70,6 +70,8 @@ export interface Wingman {
   answered?: true
   /** Second of its own full power. */
   rollT?: number
+  /** On the way to the AWACS: it has answered the leader, then it has said that it is on the new frequency. */
+  handover?: 'answered' | 'there'
   /** Came from a break: its circuit is short. */
   short?: true
   /** It has turned to this leg, and calls it once out of the turn. */
@@ -86,6 +88,8 @@ export interface WingCall {
   text: string
   /** On the frequency of the flight: nobody else hears it, and it keeps nobody from talking. */
   flight?: true
+  /** On the frequency of the AWACS. */
+  magic?: true
   /** What it is, for a wingman that the pilot flies. */
   cue?: Cue
   /** The number of this wingman, who says that they are there: see `stillCheckingIn`. */
@@ -131,7 +135,35 @@ const everyFlightCall = (s: Scenario): WingCall[] => {
   const all = [2, 3, 4].slice(0, s.wingmen)
   return [...all.map((n) => checkInCall(s, n)), flightCall(s, 'linedUp'), ...(s.aircraft.runUp ? all.map((n) => flightCall(s, 'runUp', n)) : []), flightCall(s, 'airborne')]
 }
-/** All of it, for the sounds. */
+// --- From the airfield to the AWACS ------------------------------------------------------------------
+
+/** When this wingman answers the leader, then when it calls on the new frequency: the first one waits for everybody to set their radios. */
+function handoverTimes(s: Scenario, toldT: number, n: number): { answerT: number; thereT: number } {
+  const { answerS, readS, waitS } = s.exercise.handover!.value
+  const between = s.exercise.formationTakeoff!.value.answerS
+  const answerT = (x: number) => toldT + answerS + (x > 2 ? readS + (x - 3) * between : 0)
+  const last = s.wingmen + 1
+  return { answerT: answerT(n), thereT: answerT(last) + (last > 2 ? 0 : readS) + waitS + (n - 2) * between }
+}
+const handoverCall = (s: Scenario, what: 'first' | 'others' | 'there', n: number): WingCall =>
+  ({ callsign: wingCallsign(s, n), text: s.fill(s.texts.handover![what].value, { callsign: what === 'there' ? wingCallsign(s, n) : s.callsign.short, number: String(n) }), ...(what === 'there' ? { magic: true } : { flight: true }) })
+/** What this wingman has to say on the way to the AWACS, whatever its place in the formation. */
+function handsOver(s: Scenario, w: Wingman, toldT: number): { wingman: Wingman; says?: WingCall } {
+  const { answerT, thereT } = handoverTimes(s, toldT, w.n)
+  if (!w.handover && w.flight.t >= answerT) return { wingman: { ...w, handover: 'answered' }, says: handoverCall(s, w.n === 2 ? 'first' : 'others', w.n) }
+  if (w.handover === 'answered' && w.flight.t >= thereT) return { wingman: { ...w, handover: 'there' }, says: handoverCall(s, 'there', w.n) }
+  return { wingman: w }
+}
+/** Have the wingmen changed their radios? They do it once the last one has answered. */
+export const haveChanged = (wing: readonly Wingman[]): boolean => wing.every((x) => x.handover)
+/** Who has not been on the new frequency yet. `owed`: what waits for it to be free. */
+const notThere = ({ wing, owed = [] }: CheckIn): number[] => wing.filter((x) => x.handover !== 'there' || owed.some((y) => y.magic && y.callsign?.endsWith(` ${x.n}`))).map((x) => x.n)
+
+/** What the wingmen say on the way to the AWACS, for the sounds. */
+export const everyHandoverCall = (s: Scenario): { who: 'other'; text: string }[] =>
+  (s.exercise.handover && isDeparting(s) ? [2, 3, 4].slice(0, s.wingmen) : []).flatMap((n) => [handoverCall(s, n === 2 ? 'first' : 'others', n), handoverCall(s, 'there', n)]).map(({ text }) => ({ who: 'other' as const, text }))
+
+/** All the rest, for the sounds. */
 export const everyWingCall = (s: Scenario): { who: 'tower' | 'other'; text: string }[] => {
   const said = isDeparting(s) ? everyFlightCall(s) : [2, 3, 4].slice(0, s.wingmen).flatMap((n) => calls.map((x) => wingCall(s, x, n)))
   return said.flatMap(({ text, onceTurned, then = [] }) => [{ who: 'other' as const, text }, ...(onceTurned ? [{ who: 'other' as const, text: onceTurned.text }] : []), ...then])
@@ -230,7 +262,7 @@ const ANSWER_S = 1
 const notCheckedIn = ({ orders, wing, owed = [] }: CheckIn): number[] =>
   orders.checkIn ? wing.filter((x) => (x.phase === 'parked' || x.inAir) && (!x.checkedIn || x.cue === 'checkIn' || owed.some((y) => y.checksIn === x.n))).map((x) => x.n) : []
 export const stillCheckingIn = (now: CheckIn): boolean => notCheckedIn(now).length > 0
-interface CheckIn { orders: Orders; wing: readonly Wingman[]; owed?: readonly Pick<WingCall, 'checksIn'>[] }
+interface CheckIn { orders: Orders; wing: readonly Wingman[]; owed?: readonly (Pick<WingCall, 'checksIn' | 'magic'> & { callsign?: string })[] }
 
 /** The wingmen at the beginning, in their places. */
 export function startWing(s: Scenario, flight: FlightState, orders: Orders): Wingman[] {
@@ -495,13 +527,14 @@ const allLinedUp = (s: Scenario, leader: Leader, wing: readonly Wingman[]): bool
   isLinedUp(s, leader) && wing.every((x) => x.phase === 'lineUp' && isLinedUp(s, x))
 /** Who the leader still waits for, before this event of the take-off. Nothing: it does not depend on the wingmen, or they are all there. */
 export function whyWait(s: Scenario, { flight, orders, wing, owed }: Leader & CheckIn, event: EventName): string | undefined {
+  if (event === 'onNextZone') return s.fill(s.texts.handover!.waits, { numbers: notThere({ orders, wing, owed }).join(', ') })
   if (!isDeparting(s) || (event !== 'checkedIn' && event !== 'linedUp' && event !== 'flightReady')) return undefined
-  const { checkIn, linedUp: notThere, runUp } = s.texts.wingmen!.waits
+  const { checkIn, linedUp: notLinedUp, runUp } = s.texts.wingmen!.waits
   if (event === 'checkedIn') {
     const silent = notCheckedIn({ orders, wing, owed })
     return silent.length ? s.fill(checkIn, { numbers: silent.join(', ') }) : undefined
   }
-  if (!allLinedUp(s, { flight, orders }, wing)) return s.fill(notThere, { last: String(s.wingmen + 1) })
+  if (!allLinedUp(s, { flight, orders }, wing)) return s.fill(notLinedUp, { last: String(s.wingmen + 1) })
   const missing = event === 'flightReady' && s.aircraft.runUp ? wing.filter((x) => !x.answered) : []
   return missing.length ? s.fill(runUp, { numbers: missing.map((x) => x.n).join(', ') }) : undefined
 }
@@ -519,6 +552,11 @@ export function flyWing(s: Scenario, wing: readonly Wingman[], leader: Leader): 
       const { cue, ...call } = done.says
       if (cue && w.n === s.seat) all = giveCue(all, w.n, cue, w.flight.t)
       else says.push(call)
+    }
+    if (leader.orders.handoverT !== undefined) {
+      const now = handsOver(s, all.find((x) => x.n === w.n)!, leader.orders.handoverT)
+      all = all.map((x) => (x.n === w.n ? now.wingman : x))
+      if (now.says) says.push(now.says)
     }
     const { owes, flight, orders } = done.wingman
     if (owes && reached(s, flight, orders, LEVEL[owes])) {
@@ -590,6 +628,8 @@ function takesOff(s: Scenario, { flight, orders, wing, owed }: Leader & CheckIn,
       return allLinedUp(s, { flight, orders }, wing) && !owesCue(wing, 'linedUp')
     case 'flightReady':
       return allLinedUp(s, { flight, orders }, wing) && (!s.aircraft.runUp || wing.every((x) => x.answered)) && !owesCue(wing, 'linedUp', 'runUp')
+    case 'onNextZone':
+      return orders.handoverT !== undefined && !notThere({ orders, wing, owed }).length
     case 'flightAirborne':
       return !flight.onGround && wing.every((x) => x.phase === 'formation') && !owesCue(wing, 'airborne')
     default:

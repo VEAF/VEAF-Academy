@@ -166,6 +166,8 @@ export const thenGoTo = (s: Scenario, route: Route, named: string): Route => [..
 /** The step that follows this one. Nothing: the exercise is over. `before`: the steps already gone through. */
 export function stepAfter(s: Scenario, step: number, intent?: string, before: Route = []): number | undefined {
   const { id, next, ends, comeBack } = s.exercise.steps[step]!
+  // The flight does not end where it leaves the airfield: it goes to the AWACS.
+  if ((ends || comeBack) && s.handover && id !== s.exercise.handover!.value.call) return indexOf(s, s.exercise.handover!.value.step)
   if (ends || comeBack) return undefined
   if (next === undefined) return step + 1 < s.exercise.steps.length ? step + 1 : undefined
   const named = typeof next === 'string' ? next : (next.byIntent[intent ?? otherwise(s, step, before) ?? ''] ?? next.byIntent[next.otherwise]!)
@@ -215,6 +217,7 @@ export function reachable(s: Scenario, wingmen = Boolean(s.wingmen)): string[] {
   }
   visit(beginsAt(s))
   if (!s.leads) visit(s.exercise.mission?.value.step)
+  if (!s.leads && wingmen) visit(s.exercise.handover?.value.step)
   if (!only) visit((wingmen && flights?.value.first) || steps[0]!.id)
   return steps.map((x) => x.id).filter((id) => seen.has(id))
 }

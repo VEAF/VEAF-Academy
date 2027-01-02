@@ -1290,9 +1290,37 @@ Comment c'est fait :
 - **Les molettes** sont dans `src/stations.ts`, sans rien savoir du vol. Le moteur ne connaît que la fréquence.
 - **Dans un scénario**, `radio` est tiré en dernier : il ne change rien d'autre. Un ancien fichier n'en a pas.
 
-Pour la suite, avec deux radios, `tuned` deviendra une fréquence par radio, et chaque message dira sur laquelle il part. Les molettes resteront les mêmes, avec les bandes de chaque radio.
-
 `tests/radio.test.ts` vole chaque exercice avec la radio à régler.
+
+### Le changement de fréquence en patrouille
+
+Près d'un terrain, la patrouille a la VHF sur la fréquence du terrain, et l'UHF pour se parler. Avec l'AWACS, c'est l'inverse : l'UHF est sur Magic, et la patrouille se parle en VHF. Il faut donc changer les deux radios, tous ensemble. La VEAF a une méthode pour cela, qu'elle appelle « la musique », adaptée de celle de l'armée de l'air.
+
+1. Le leader annonce à ses ailiers les deux prochaines fréquences, sur l'ancienne fréquence de la patrouille.
+2. Le numéro 2 les répète, puis chaque ailier donne son numéro.
+3. Chacun règle ses radios. Le numéro 2 attend 5 à 10 secondes, puis s'annonce sur la fréquence de Magic. Les autres suivent.
+4. Le leader appelle Magic : combien ils sont, d'où ils partent, à quel niveau, et pour quoi faire.
+5. Avec un contrôleur, Magic répond. Sans contrôleur, personne ne répond.
+
+Ce qui est décidé :
+
+- **La méthode et ses phrases viennent de la VEAF** (2 janvier 2027). Elles n'ont pas de document publié : `npm run to-validate` les liste. La réponse de Magic est une proposition.
+- **D'abord le leader, au départ**, du terrain vers Magic, à deux ou à quatre avions, sur les quatre terrains. Le retour, la place d'ailier et le pilote seul viendront après.
+- **C'est un choix de l'accueil**, « Changement de fréquence », à « Non » au départ, et en temps réel seulement. L'entraînement libre ne le tire jamais au hasard. Il prend la place de la radio à régler.
+- **Le pilote règle un préréglage par radio**, de 1 à 20, comme dans une mission DCS. Uniform 1 et Victor 13 viennent de la méthode. Victor 1 pour le terrain et Uniform 13 pour la patrouille sont choisis pour l'exercice, et restent à valider.
+- **Le pilote choisit la radio sur laquelle il parle.** L'app ne dit jamais laquelle, ni quand changer. Sa fiche donne les numéros, toujours les mêmes.
+- **Les préréglages ne bougent qu'une fois la fréquence du terrain quittée.** En examen, ils restent à l'écran sans rien faire : les bloquer de façon visible dirait où en est le vol.
+- **Un ailier manquant se voit** : appeler Magic avant que tous se soient annoncés est une erreur de moment.
+
+Comment c'est fait :
+
+- **Le bloc `handover`** d'un exercice donne les deux étapes, les préréglages, le niveau, la zone et les délais. Un autre terrain n'a besoin que de données. L'étape qui terminait le départ mène alors à `handover` : voir `stepAfter`.
+- **`presets` et `handoverT`**, dans l'état de l'avion, disent où sont les radios, et quand le leader a parlé à ses ailiers. Les réponses et les appels des ailiers en découlent.
+- **Un message dit sur quelle radio il part** (`on`). Le moteur cherche qui est sur ce préréglage à ce moment : le terrain, Magic, la patrouille, ou personne.
+- **Ce que le pilote n'entend pas se passe quand même**, comme au retour de mission : ces phrases sont marquées `unheard`.
+- **Dans un scénario**, `handover` a son propre tirage, et ne change rien d'autre. Un ancien fichier n'en a pas.
+
+`tests/handover.test.ts` vole ces départs sur les quatre terrains, à deux et à quatre avions, et avec chaque erreur de radio.
 
 ### Batumi : la mer et le relief
 

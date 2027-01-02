@@ -37,6 +37,8 @@ export interface Kind extends Pick<Values, 'aircraft' | 'flight' | 'airfield' | 
   /** The pilot may ask for the reporting points. With a controller, or with mountains around, there is no choice. */
   points: boolean
   alwaysPoints: boolean
+  /** A departure may go on to the AWACS. */
+  handover: boolean
   /** Where an arrival may come back from a mission. Empty: it may not. */
   mission: readonly Values['from'][]
 }
@@ -46,14 +48,14 @@ type KindName = (typeof kindNames)[number]
 
 function kindsOf(id: string): Kind[] {
   const exercise = exercises[id]!
-  const { airfield, station, follows, ils, tacan, arrival, only, traffic, landsFirst, mission } = exercise
+  const { airfield, station, follows, ils, tacan, arrival, only, traffic, landsFirst, mission, handover } = exercise
   const tower = arrival?.value.points?.tower
   const shared = {
     exercise: id, airfield, controlled: exercise.controlled || station !== undefined, role: follows ? 'wingman' as const : 'leader' as const,
     others: Boolean(traffic ?? landsFirst ?? tower?.wait), mistakes: traffic ? 'pilot' as const : landsFirst ? 'tower' as const : undefined, points: Boolean(arrival?.value.points && !tower && !arrival.value.points.always), alwaysPoints: Boolean(tower ?? arrival?.value.points?.always),
   }
   return exercise.aircraft.flatMap((plane) => {
-    const kind = (flight: Kind['flight'], wingmen: Kind['wingmen']): Kind => ({ ...shared, aircraft: plane, flight, wingmen, mission: (flight === 'arrival' && !follows && mission?.value.from) || [] })
+    const kind = (flight: Kind['flight'], wingmen: Kind['wingmen']): Kind => ({ ...shared, aircraft: plane, flight, wingmen, handover: Boolean(handover && !follows && flight === 'departure' && wingmen), mission: (flight === 'arrival' && !follows && mission?.value.from) || [] })
     if (ils) return [kind('ils', 0)]
     if (tacan) return [kind('tacan', 0)]
     const flown = wingmenOf(exercise, aircraft[plane]!)
@@ -108,6 +110,7 @@ const windsFor = (file: ScenarioFile, { windFromDeg, runwayOf }: (typeof weather
 const promises: Partial<Record<Name, (file: ScenarioFile, kind: Kind) => boolean>> = {
   ...Object.fromEntries(kindNames.map((name) => [name, (file: ScenarioFile, kind: Kind) => takes(file[name] as Param<unknown>, kind[name])])),
   others: ({ others }, kind) => takes(others, 'none') || kind.others,
+  handover: ({ handover }, kind) => takes(handover, false) || kind.handover,
   mission: ({ mission, from }, kind) => takes(mission, false) || kind.mission.some((x) => takes(from, x)),
   runway: (file, { exercise }) => isRandom(file.runway) || windsFor({ ...file, windFromDeg: undefined }, weathers[exercise]!).length > 0,
   windFromDeg: (file, { exercise }) => isRandom(file.windFromDeg) || windsFor(file, weathers[exercise]!).length > 0,
@@ -182,6 +185,7 @@ export function namesThatCount(kinds: readonly Kind[]): Name[] {
     from: some((x) => x.flight === 'arrival'),
     mission: some((x) => x.mission.length > 0),
     radio: some((x) => x.role === 'leader'),
+    handover: some((x) => x.handover),
     points: some((x) => x.points),
     others: some((x) => x.others),
     mistakes: some((x) => x.others),
@@ -251,13 +255,15 @@ export function drawScenario(from: ScenarioFile, number: number, pilot: Pilot, {
   const busy = alone ? usual : withMovements(id, conditions, flight, wishes.traffic, numbersOf(`${number} movements`))
   const quiet = steps && follows && mistakes ? changed(busy, { slips: undefined, firstSlips: undefined }) : busy
   // Step by step, the radio is always right. Drawn last: it changes nothing else.
-  const radio = !steps && !follows && file.radio !== undefined && among('radio', [false, true])
-  const scenario = radio ? changed(quiet, { radio }) : quiet
+  const handover = !steps && kind.handover && file.handover !== undefined && among('handover', [false, true])
+  // With two radios, there is no frequency to set.
+  const radio = !steps && !follows && !handover && file.radio !== undefined && among('radio', [false, true])
+  const scenario = radio || handover ? changed(quiet, { ...(radio && { radio }), ...(handover && { handover }) }) : quiet
   made.set(scenario, { file, number })
   return { scenario, kind, file, number }
 }
 
-type Changes = Partial<Record<WeatherName, number>> & { slips?: undefined; firstSlips?: undefined; radio?: true }
+type Changes = Partial<Record<WeatherName, number>> & { slips?: undefined; firstSlips?: undefined; radio?: true; handover?: true }
 /** Only what the scenario asks for. The rest stays as the exercise drew it. */
 function weatherFor(file: ScenarioFile, { wind }: Scenario, id: string, pick: <T>(name: string, items: readonly T[]) => T): Changes {
   const weather = weathers[id]!

@@ -224,6 +224,8 @@
     "missionFrom": "{ways} seulement : ailleurs, des montagnes sont trop près de la route.",
     "points": "Par les points de report",
     "radio": "Radio à régler",
+    "handover": "Changement de fréquence",
+    "handoverHint": "Après le départ, vous emmenez votre patrouille de la fréquence du terrain à celle de Magic, le contrôleur à bord de l'AWACS. Vous avez deux radios, UHF et VHF, avec des préréglages.",
     "radioHint": "Plus difficile. Vous affichez la fréquence avant de parler. Sur une mauvaise fréquence, personne ne vous entend, et vous n'entendez personne.",
     "pointsHint": "Plus difficile. Vous entrez et vous sortez par les points de report du terrain, à l'altitude autorisée. Sans contrôleur, vous choisissez vos points.",
     "why": {
@@ -234,6 +236,8 @@
       },
       "radioSteps": "En temps réel seulement : pas à pas, la radio est déjà réglée.",
       "radioWingman": "Le dernier ailier n'a pas encore sa radio à régler.",
+      "radioHandover": "Avec le changement de fréquence, vous avez déjà deux radios à régler.",
+      "handoverSteps": "En temps réel seulement.",
       "slipsLeader": "Votre leader leur répond.",
       "slipsNobody": "Il faut d'autres avions."
     },
@@ -427,7 +431,7 @@
   "scenario": {
     "names": {
       "aircraft": "Avion", "callsign": "Indicatif", "flight": "Vol", "airfield": "Terrain", "controlled": "Contrôleur", "wingmen": "Patrouille", "role": "Votre place",
-      "together": "Décollage à deux", "from": "Vous arrivez", "mission": "Retour de mission", "points": "Par les points de report", "radio": "Radio à régler", "others": "Autres avions", "mistakes": "Erreurs des autres avions",
+      "together": "Décollage à deux", "from": "Vous arrivez", "mission": "Retour de mission", "points": "Par les points de report", "radio": "Radio à régler", "handover": "Changement de fréquence", "others": "Autres avions", "mistakes": "Erreurs des autres avions",
       "runway": "Piste en service", "windFromDeg": "Direction du vent", "windKt": "Force du vent", "temperatureC": "Température", "qnhHpa": "QNH"
     },
     "flights": { "departure": "Départ", "circuit": "Tour de piste", "arrival": "Arrivée", "ils": "Approche ILS", "tacan": "Approche TACAN" },
@@ -588,6 +592,17 @@
     "onFlight": "Sur la fréquence de la patrouille",
     "onMagic": "Sur la fréquence de Magic",
     "onOther": "Sur la fréquence d'un autre terrain",
+    "radios": { "uhf": "UHF", "vhf": "VHF" },
+    "onPreset": "Sur {radio} {preset}",
+    "onWhich": "Sur quelle radio parlez-vous ?",
+    "presets": {
+      "title": "Les deux radios",
+      "preset": "{radio} : préréglage",
+      "card": "Ma fiche",
+      "letter": { "uhf": "Uniform", "vhf": "Victor" },
+      "flight": "patrouille",
+      "mission": "Mission : {level}, entraînement {zone}."
+    },
     "tuned": "Fréquence affichée",
     "onMhz": "Sur {mhz} MHz",
     "radio": {
@@ -943,6 +958,7 @@
     "quiet": "Écoute l'échange, et continue",
     "answerNobody": "Veut répondre, alors que l'échange ne le concerne pas",
     "tuned": "Règle la radio sur {station}",
+    "changed": "Règle le préréglage {preset}",
     "quietWrong": "Continue, alors qu'il fallait répondre",
     "go": "Reprise du vol à {time}",
     "skip": "Avance jusqu'à la prochaine action",

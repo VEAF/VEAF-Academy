@@ -44,6 +44,8 @@ export interface Values {
   points: boolean
   /** In real time, the pilot sets the frequency of the radio. Absent: it is already right, as in older files. */
   radio: boolean
+  /** In real time, after a departure, the leader takes the flight to the AWACS, with two radios. Absent: the flight ends when it leaves. */
+  handover: boolean
   others: 'none' | 'some'
   /** The other aircraft may make mistakes. */
   mistakes: boolean
@@ -82,6 +84,7 @@ const allowed: { [N in Name]: readonly Values[N][] | { whole: Limits } } = {
   mission: [true, false],
   points: [true, false],
   radio: [true, false],
+  handover: [true, false],
   others: ['none', 'some'],
   mistakes: [true, false],
   runway: [...new Set(Object.values(airfields).flatMap((x) => [x.runway, x.parallelRunway]).flatMap((x) => x?.value.ends.map((end) => end.name) ?? []))],
@@ -181,9 +184,9 @@ export function fileNameOf({ title, number }: Pick<ScenarioFile, 'title' | 'numb
 
 export const newScenario = (choices: Choices, more: Pick<ScenarioFile, 'title' | 'about' | 'number'> = {}): ScenarioFile => ({ format: FORMAT, version: VERSION, ...more, ...choices })
 export const RANDOM = { random: true } as const
-/** Everything is drawn, but the aircraft, the callsign and the role of the pilot. Nobody finds a radio to set without having asked for it. */
+/** Everything is drawn, but the aircraft, the callsign and the role of the pilot. Nobody finds a radio to set, nor the AWACS after a departure, without having asked for it. */
 export const freeTraining = (own: Pick<Choices, 'aircraft' | 'callsign' | 'role'>): ScenarioFile =>
-  newScenario({ ...Object.fromEntries(names.filter((x) => x !== 'radio').map((x) => [x, RANDOM])), ...own })
+  newScenario({ ...Object.fromEntries(names.filter((x) => x !== 'radio' && x !== 'handover').map((x) => [x, RANDOM])), ...own })
 
 export const isRandom = (x: unknown): x is { random: true } | undefined => x === undefined || (isObject(x) && 'random' in x)
 /** May this choice have this value? */

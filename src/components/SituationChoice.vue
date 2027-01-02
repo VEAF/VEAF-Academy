@@ -10,7 +10,7 @@ import type { Choices } from './useChoices'
 
 /** The situation, choice by choice. Each one only offers what exists with the ones before it. */
 const props = defineProps<{ choices: Choices }>()
-const { flight, airfield, control, wingmen, role, direction, mission, radio, traffic, slips, points, takeoff, own, flies } = props.choices
+const { flight, airfield, control, wingmen, role, direction, mission, radio, handover, traffic, slips, points, takeoff, own, flies } = props.choices
 const { scenario: texts, flight: words } = ui
 
 type Option<T> = { value: T; text: string }
@@ -89,7 +89,7 @@ const fromHint = computed(() => {
 })
 const missionHint = computed(() => (mission.value === 'off' ? undefined : words.missionHint[theControl.value]))
 /** Step by step, the flight stops and the radio is always right. The last wingman follows their leader. */
-const noRadio = computed(() => (steps.value ? words.why.radioSteps : counts.value.includes('radio') ? undefined : words.why.radioWingman))
+const noRadio = computed(() => (steps.value ? words.why.radioSteps : handover.value === 'on' && counts.value.includes('handover') ? words.why.radioHandover : counts.value.includes('radio') ? undefined : words.why.radioWingman))
 const noPoints = computed(() => {
   if (kinds.value.some((x) => x.points) || byInstruments.value) return undefined
   return words.why.points[kinds.value.some((x) => !x.controlled) ? 'mountains' : theFlight.value === 'arrival' ? 'arrival' : 'parking']
@@ -108,6 +108,10 @@ const noPoints = computed(() => {
       <ParamChoice v-if="counts.includes('role')" v-model="theRole" :label="words.role" :options="seats" :hint="roleHint" :why="words.noRole" />
       <ParamChoice v-if="counts.includes('together')" v-model="takeoff" :label="words.takeoff" :options="[...listOf(words.takeoffs), { value: 'any', text: texts.random }]" />
       <ParamChoice v-if="counts.includes('mission')" v-model="mission" :label="words.mission" :options="[{ value: 'off', text: texts.no }, { value: 'on', text: texts.yes }, { value: 'any', text: texts.random }]" :hint="missionHint" />
+      <template v-if="counts.includes('handover')">
+        <ParamChoice v-if="steps" :model-value="'off'" :label="words.handover" :options="[{ value: 'off', text: texts.no }]" :why="words.why.handoverSteps" />
+        <ParamChoice v-else v-model="handover" :label="words.handover" :options="[{ value: 'off', text: texts.no }, { value: 'on', text: texts.yes }, { value: 'any', text: texts.random }]" :hint="words.handoverHint" />
+      </template>
       <ParamChoice v-if="counts.includes('from')" v-model="theDirection" :label="words.from" :options="from" :hint="fromHint" />
     </div>
     <ParamChoice v-if="counts.includes('others')" v-model="traffic" :label="words.traffic" :options="listOf(words.others)" :hint="othersHint" />

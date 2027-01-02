@@ -12,7 +12,7 @@ const JUST_NOW_S = 2
  * frequency. A low tone comes first, and the voice has no radio effect: nobody takes one frequency for the other.
  * `now`: the messages and the second of flight, or nothing while the pilot looks at the past, or has stopped the time. `fast`: only the tone.
  */
-export function useFlightRadio(s: Scenario, now: () => { log: readonly (Said & { parts?: string[] })[]; t: number } | undefined, fast: () => boolean = () => false) {
+export function useFlightRadio(s: Scenario, now: () => { log: readonly (Said & { parts?: string[]; unheard?: true })[]; t: number } | undefined, fast: () => boolean = () => false) {
   const player = usePlayer({ clean: true })
   const play = (said: Said & { parts?: string[] }) => player.play([said.parts ? soundOfLabels(s, said.parts) : soundOf(s, said)])
   /** Changes when the pilot moves in the film, or leaves: a voice must not start after its tone then. */
@@ -22,7 +22,7 @@ export function useFlightRadio(s: Scenario, now: () => { log: readonly (Said & {
     player.stop()
   }
   watch(
-    () => now()?.log.findLast((x) => x.flight),
+    () => now()?.log.findLast((x) => x.flight && !x.unheard),
     async (said, before) => {
       if (!said) return stop()
       if (said === before || now()!.t - said.t > JUST_NOW_S) return

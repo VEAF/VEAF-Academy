@@ -71,6 +71,8 @@ export interface Flight {
   mission?: true
   /** In real time, the pilot sets the frequency before they call. Absent, as in older journals: the radio is already on the right one. */
   radio?: true
+  /** After a departure, the leader takes the flight to the AWACS, with two radios: see `handover` in the data. Absent, as in older journals: the flight ends when it leaves. */
+  handover?: true
   /** Never drawn: on the other one of two runways side by side. See `Scenario.across`. */
   across?: true
 }
@@ -205,6 +207,8 @@ export interface Scenario {
   mission?: { startS: number }
   /** In real time, the pilot sets the frequency themselves. */
   radio?: true
+  /** In real time, after a departure, the leader takes the flight to the AWACS. */
+  handover?: true
   /** Where an arrival begins. Later, only the place of the aircraft counts. */
   from: Direction
   weatherKnown: boolean
@@ -287,6 +291,15 @@ function missionValues({ mission }: Exercise, field: Airfield): Record<string, s
   const other = Object.values(airfields).map((x) => x.towerMhz.value).find((x) => x !== own)!
   return { magic: mission.value.station, magicMhz: mhzShown(mission.value.mhz), fieldMhz: mhzSaid(own), otherMhz: mhzSaid(other), otherMhzShown: mhzShown(other) }
 }
+
+/** The words of a flight that goes to the AWACS. A preset is said with the letter of its radio. */
+function handoverValues({ handover }: Exercise): Record<string, string> {
+  if (!handover) return {}
+  const { station, uhf, vhf, level, zone } = handover.value
+  return { magic: station, magicPreset: `Uniform ${uhf.magic}`, flightBefore: `Uniform ${uhf.flight}`, flightAfter: `Victor ${vhf.flight}`, fieldPreset: `Victor ${vhf.field}`, level, zone }
+}
+/** Does the leader take this flight to the AWACS? */
+const goesToMagic = ({ handover, follows }: Exercise, { start, handover: wanted }: Flight, wingmen: Wingmen) => Boolean(wanted && handover && !follows && start === 'parking' && wingmen)
 
 /** Back from a mission, the wingmen say that they are there just before the first call to the airfield: a leader may answer them first, as on the parking. */
 const afterCheckIn = (texts: ExerciseTexts, { steps }: Exercise): ExerciseTexts => ({
@@ -858,6 +871,7 @@ export function buildScenario(
     rotate: String(plane.rotateKt.value),
     tower: mhzShown(field.towerMhz.value),
     ...missionValues(exercise, field),
+    ...handoverValues(exercise),
     aircraft: plane.name,
     ...(plane.radioName && { type: plane.radioName.value.short, planes: `${({ 0: 'un', 1: 'deux', 3: 'quatre' } as const)[wingmen]} ${plane.radioName.value.short}` }),
     ...(plane.initialHeightFt && { initial: feet(initialFt({ aircraft: plane, airfield: field })) }),
@@ -934,7 +948,9 @@ export function buildScenario(
     conditions,
     start: flight.start,
     ...(comesFromMission(exercise, flight) && { mission: { startS: exercise.mission!.value.startS } }),
-    ...(flight.radio && !exercise.follows && { radio: true as const }),
+    // With two radios, each one has its presets.
+    ...(flight.radio && !exercise.follows && !goesToMagic(exercise, flight, wingmen) && { radio: true as const }),
+    ...(goesToMagic(exercise, flight, wingmen) && { handover: true as const }),
     from,
     weatherKnown: flight.weatherKnown,
     runwayKnown,

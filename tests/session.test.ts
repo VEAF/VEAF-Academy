@@ -99,8 +99,8 @@ describe('mistakes', () => {
       flyPerfectly(sc, (x) => steps.add(stepAt(sc, x.route, x.stepIndex).id), says)
       return steps
     })
-    // Without a clearance only: here, the pilot always has it. Or in real time only, for who never says that they see the other aircraft.
-    for (const step of s.exercise.steps.filter((x) => x.id !== 'tower-circuit-again' && !s.exercise.steps.some((y) => y.ifPassed === x.id))) {
+    // The way to the AWACS is in real time only. Without a clearance only: here, the pilot always has it. Or in real time only, for who never says that they see the other aircraft.
+    for (const step of s.exercise.steps.filter((x) => x.id !== 'tower-circuit-again' && !x.id.startsWith('handover') && !s.exercise.steps.some((y) => y.ifPassed === x.id))) {
       const [sc, says] = flights[flown.findIndex((x) => x.has(step.id))]!
       for (const option of step.options.filter((o) => !o.correct)) {
         const { before, after } = mistake(step.id, option.id, sc, says)

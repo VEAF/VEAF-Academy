@@ -61,6 +61,7 @@ export interface Owed {
   /** From a wingman: see `WingCall`. */
   onceTurned?: { n: number; text: string }
   checksIn?: number
+  magic?: true
   /** Absent: this aircraft. */
   who?: 'tower' | 'other'
   /** Then, the answer of the tower to this wingman, and its read-back. */

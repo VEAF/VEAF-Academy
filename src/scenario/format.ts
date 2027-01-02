@@ -40,10 +40,10 @@ export interface Values {
   from: Direction
   /** The arrival begins on the way back from a mission, with the AWACS. Absent: it does not, as in older files. */
   mission: boolean
-  /** In real time, the pilot sets the frequency of the radio. Absent: it is already right, as in older files. */
-  radio: boolean
   /** By the reporting points, where nobody gives them. */
   points: boolean
+  /** In real time, the pilot sets the frequency of the radio. Absent: it is already right, as in older files. */
+  radio: boolean
   others: 'none' | 'some'
   /** The other aircraft may make mistakes. */
   mistakes: boolean
@@ -80,8 +80,8 @@ const allowed: { [N in Name]: readonly Values[N][] | { whole: Limits } } = {
   together: [true, false],
   from: directions,
   mission: [true, false],
-  radio: [true, false],
   points: [true, false],
+  radio: [true, false],
   others: ['none', 'some'],
   mistakes: [true, false],
   runway: [...new Set(Object.values(airfields).flatMap((x) => [x.runway, x.parallelRunway]).flatMap((x) => x?.value.ends.map((end) => end.name) ?? []))],

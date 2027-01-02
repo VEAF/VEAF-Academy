@@ -169,7 +169,8 @@ it('has every announcement of both runways, written for the voice', () => {
     expect(all.filter((text) => /deux cinq(?! zéro degrés)/i.test(text))).toEqual([])
     expect(all.filter((text) => /piste vingt-cinq/i.test(text))).not.toHaveLength(0)
   }
-  expect(spoken.filter((text) => /\d(?!\d* pieds)|A-|airborne/i.test(text))).toEqual([])
+  // The presets of the radios stay in figures: « Uniform 1 » and « Victor 13 » were listened to as they are.
+  expect(spoken.map((text) => text.replace(/\b(Uniform|Victor) \d+/g, '$1')).filter((text) => /\d(?!\d* pieds)|A-|airborne/i.test(text))).toEqual([])
 })
 
 describe('a callsign that the pilot chooses', () => {

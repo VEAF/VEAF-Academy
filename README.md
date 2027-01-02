@@ -20,6 +20,7 @@ Il y a quatre façons de s'entraîner :
 - **Pas à pas** : le schéma se fige à chaque décision. Le pilote choisit ce que fait l'avion, puis son message radio. Le vol s'arrête aussi quand un autre avion a parlé : le pilote lui répond, ou continue.
 - **Temps réel** : l'avion vole seul et ne s'arrête jamais. Le pilote ne s'occupe que de la radio. En exercice, chaque erreur est expliquée tout de suite. Si le message est seulement incomplet, la tour ou un autre avion demande ce qui manque. En examen blanc, il n'y a aucune aide, et le bilan arrive à la fin.
 - **Écoute seule** : le pilote ne vole pas et ne parle pas. Il écoute quelques minutes de radio, puis il dit quelle piste est en service, combien d'avions volent, et où ils sont.
+- **Tracer son arrivée** : le pilote dessine son trajet sur la carte, du point d'entrée à la piste. L'app le corrige et montre le sien.
 
 Le pilote choisit son vol, ou laisse l'app le tirer au hasard.
 Chaque vol tiré a un numéro, pour le refaire. Un vol se partage aussi dans un petit fichier, sans compte.

@@ -23,6 +23,8 @@ const props = defineProps<{
   circuit?: Point[]
   /** The approach chart is shown. */
   approach: boolean
+  /** Of the approach chart, only the zone and the reporting points: the pilot has to find the ways. */
+  bare?: boolean
   /** Where something else is written. */
   taken: Box[]
   /** Every runway, always in the same order. */
@@ -74,7 +76,7 @@ const TAXIWAYS_SCALE = 0.05
 
     <ApproachLayer
       v-if="s.chart && approach" :scenario="s" :chart="s.chart" :view="view" :size="size" :line="line" :outline="outline"
-      :to-point="(place) => toPoints([place])[0]!" :taken="taken"
+      :to-point="(place) => toPoints([place])[0]!" :taken="taken" :bare="bare"
     />
 
     <path v-if="circuit" :d="s.tacan ? linePath(px(tacanWay(s)), size, 13) : outline(circuitOutline(circuit), 13)" class="fill-none stroke-ink-soft" stroke-width="1.5" stroke-dasharray="7 6" />

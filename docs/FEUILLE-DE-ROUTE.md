@@ -104,6 +104,10 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
 
 **Fait** : le 2 et le 3 ont chacun leur voix, dans toutes les patrouilles. Le 4 garde la voix des autres pilotes : il en manque une troisième qui soit naturelle.
 
+### 10. Tracer son arrivée
+
+**Fait** : le pilote dessine son arrivée sur la carte, puis l'app la compare à la sienne et explique les écarts. Sur les quatre terrains, avec ou sans contrôleur. À valider : les tolérances et les textes. Pour plus tard : l'entrée directe en base ou en finale, et le break.
+
 ### Puis, sans ordre pour l'instant
 
 - **Examens officiels** : **fait**, en deux livraisons. Les choix de la conception restent à valider.
@@ -127,7 +131,7 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
 ### Demandé, sans place pour l'instant
 
 - Le raccord à un site, qui reçoit les résultats d'examen.
-- Tracer sa trajectoire sur le schéma, et une vue 3D, si possible.
+- Une vue 3D, si possible.
 
 ## En attente d'une réponse
 

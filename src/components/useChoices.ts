@@ -7,6 +7,7 @@ import type { Exercise } from '../library/useLibrary'
 import { checkScenario, drawScenario, kindNames, kindsLeft, namesThatCount, newNumber, valuesFor, type Drawn } from '../scenario/draw'
 import { fixed, freeTraining, isNumber, newScenario, RANDOM, Refused, type Choices as Wanted, type FlightKind, type Name, type ScenarioFile } from '../scenario/format'
 import { listeningFields, type ListeningChoice } from '../scenario/listening'
+import { tracingFields, type TracingChoice } from '../scenario/tracing'
 import { savedAs, useStored } from './useStored'
 
 export interface Pilot {
@@ -17,7 +18,7 @@ export interface Pilot {
 export const aids = ['discover', 'training', 'confirmed', 'exam'] as const
 /** How much the app helps. It changes nothing to the situation. */
 export type Aid = (typeof aids)[number]
-export type Plan = 'lesson' | 'own' | 'free' | 'listen' | 'library'
+export type Plan = 'lesson' | 'own' | 'free' | 'listen' | 'trace' | 'library'
 
 /** The start and the airfield were chosen otherwise before the scenarios: everybody finds their choices again. */
 const before = {
@@ -65,7 +66,7 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
       if (x !== 'exam') level.value = x === 'confirmed' ? 'compose' : 'choose'
     },
   })
-  const flown = keep('plan', ['own', 'free', 'listen', 'library'])
+  const flown = keep('plan', ['own', 'free', 'listen', 'trace', 'library'])
   /** Without any exercise, the page has nothing to show for the library. */
   const way = computed(() => (flown.value === 'library' && !library.value.length ? 'own' : flown.value))
   const plan = computed<Plan>({
@@ -89,10 +90,12 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   // Only to listen: the same two choices, apart from those of a flight. At random until the pilot chooses.
   const heardField = keep('listen-airfield', ['any', ...listeningFields])
   const heardControl = keep('listen-controller', ['any', 'no', 'yes'])
-  const toHear = computed<ListeningChoice>(() => ({
-    ...(heardField.value !== 'any' && { airfield: heardField.value }),
-    ...(heardControl.value !== 'any' && { controlled: heardControl.value === 'yes' }),
-  }))
+  const placeOf = (field: string, control: 'any' | 'no' | 'yes') => ({ ...(field !== 'any' && { airfield: field }), ...(control !== 'any' && { controlled: control === 'yes' }) })
+  const toHear = computed<ListeningChoice>(() => placeOf(heardField.value, heardControl.value))
+  // The same, to draw an arrival on the chart.
+  const tracedField = keep('trace-airfield', ['any', ...tracingFields])
+  const tracedControl = keep('trace-controller', ['any', 'no', 'yes'])
+  const toTrace = computed<TracingChoice>(() => placeOf(tracedField.value, tracedControl.value))
   const anyRole = keep('role', ['chosen', 'any'])
   /** Kept with the pilot, but for « any »: the older versions of the app would not read it. */
   const role = computed<Role | 'any'>({
@@ -163,7 +166,7 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   const numberIsWrong = computed(() => Boolean(number.value.trim()) && !isNumber(Number(number.value)))
   const canStart = computed(() => {
     if (plan.value === 'library') return picked.value !== undefined && !whyNot(picked.value)
-    return plan.value === 'lesson' || plan.value === 'listen' || !numberIsWrong.value
+    return plan.value === 'lesson' || plan.value === 'listen' || plan.value === 'trace' || !numberIsWrong.value
   })
 
   /** Of this situation again: the same number. */
@@ -188,7 +191,7 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   return {
     pilot, mode, goal, level, flies, aid, plan, lessonId, lesson, drawLesson,
     flight, airfield, control, wingmen, role, direction, mission, radio, handover, traffic, slips, points, takeoff,
-    heardField, heardControl, toHear, own, loaded, file, number, numberIsWrong, canStart, library, pickedId, picked, whyNot, draw, isToDraw, example, scenario,
+    heardField, heardControl, toHear, tracedField, tracedControl, toTrace, own, loaded, file, number, numberIsWrong, canStart, library, pickedId, picked, whyNot, draw, isToDraw, example, scenario,
   }
 }
 export type Choices = ReturnType<typeof useChoices>

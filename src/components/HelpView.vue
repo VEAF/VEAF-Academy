@@ -16,6 +16,7 @@ const modes = [
   { name: ui.plans.own, text: ui.plans.ownHint },
   { name: ui.plans.free, text: ui.plans.freeHint },
   { name: ui.plans.listen, text: ui.plans.listenHint },
+  { name: ui.plans.trace, text: ui.plans.traceHint },
 ]
 const levels = aids.map((x) => ({ name: ui.aid.names[x], text: ui.aid.hints[x] }))
 const heading = ref<HTMLElement>()

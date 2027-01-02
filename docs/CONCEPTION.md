@@ -1243,6 +1243,30 @@ Il ne vole pas et ne parle pas : c'est le premier pas avant d'appeler sur un ter
 
 `tests/listening.test.ts` tire des écoutes sur chaque fréquence. Il compare les réponses aux mots entendus et à la place des avions, et vérifie que chaque phrase est dans la liste des sons.
 
+### Tracer son arrivée : ce qui est décidé
+
+Le pilote dessine son arrivée sur la carte, puis l'app la corrige. Il ne vole pas et ne parle pas : il apprend le chemin avant de le voler.
+
+- **L'app donne la situation** : le terrain, la place de l'avion, la piste en service, le côté du circuit et le point d'entrée. Avec un contrôleur, ce sont ses messages qui le disent.
+- **La carte ne donne pas la réponse** : elle montre les pistes, la zone et les points de report. Les trajets d'entrée et le circuit sont cachés.
+- **Quatre points corrigés** : le point d'entrée, la vent arrière, la suite des branches et la finale. Chaque écart a son explication.
+- **Les distances et la forme des virages ne comptent pas** : personne ne les dessine juste à la main.
+- **Si la vent arrière est fausse, la suite des branches n'est pas vérifiée** : une seule erreur ne compte pas deux fois.
+- **Le trajet de l'app n'est qu'un exemple**, et la correction le dit.
+- **Rien ne dit avant « Vérifier » qu'un point est faux.** Le bouton attend que le trajet arrive à une piste, n'importe laquelle.
+- **Une simplification** : l'arrivée passe toujours par la vent arrière. L'exercice ne propose ni entrée directe en base ou en finale, ni break, ni approche aux instruments.
+- **Le résultat n'est pas enregistré** : ni dans la progression, ni dans le journal des vols.
+
+### Tracer son arrivée : comment c'est fait
+
+- `src/scenario/tracing.ts` tire le terrain, la piste et la direction, puis fait voler l'arrivée à l'app. Un même numéro donne la même arrivée. Le trajet commence 4 NM avant le point d'entrée.
+- `src/exercise/tracing.ts` corrige un trajet. C'est une fonction pure : la scène et les points entrent, les quatre résultats sortent.
+- Les tolérances sont choisies pour l'exercice, et restent à valider : 1,5 NM autour du point d'entrée, 0,5 NM autour de la piste, 45° pour le sens d'une branche, une vent arrière entre 0,5 et 6 NM de la piste, et 1 NM au plus de l'autre côté de l'axe avant la finale.
+- L'app ne vérifie ni le relief, comme à Batumi, ni le circuit de la piste d'à côté, comme à Krasnodar.
+- `TracingChart.vue` : un clic ou un doigt pose un point. En glissant, un doigt déplace la carte ou un point, et deux doigts agrandissent la carte. Au clavier, une croix fait la même chose, et un texte dit sa place aux lecteurs d'écran.
+
+`tests/tracing.test.ts` tire des arrivées sur chaque terrain, avec et sans contrôleur. Il vérifie que le trajet volé par l'app est toujours jugé juste, et que chaque erreur donne son explication.
+
 ### Le retour de mission : ce qui est décidé
 
 Le pilote rentre d'une mission. Il est encore sur la fréquence de Magic, l'AWACS de la VEAF. Il dit qu'il rentre, change de fréquence, puis appelle le terrain.

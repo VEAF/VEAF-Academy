@@ -9,6 +9,8 @@ import { boxOf, firstFitting, fitting, type Box, type Label } from './labels'
 
 /** The approach chart of the airfield, under the circuit and the aircraft. All of it is drawn from the data. */
 const props = defineProps<{
+  /** Only the zone and the reporting points, with no way and no runway that they serve. */
+  bare?: boolean
   scenario: Scenario
   chart: ApproachChart
   view: ChartMap
@@ -21,6 +23,9 @@ const props = defineProps<{
   taken: Box[]
 }>()
 const { map, interpolate } = props.scenario
+const entries = computed(() => (props.bare ? [] : props.chart.entries))
+const exits = computed(() => (props.bare ? [] : props.chart.exits))
+const initials = computed(() => (props.bare ? [] : props.chart.initials))
 const toPoints = (line: [number, number][]) => line.map(props.toPoint)
 const roads = (map.roads ?? []).map(toPoints)
 const powerLines = (map.powerLines ?? []).map(toPoints)
@@ -63,9 +68,9 @@ const labels = computed(() => {
   }
   const zone = firstFitting(zoneNames.value, points, props.size, props.taken)
   const marks: Label[] = []
-  const middleX = chart.initials.reduce((sum, p) => sum + at(p).x, 0) / chart.initials.length
+  const middleX = initials.value.reduce((sum, p) => sum + at(p).x, 0) / initials.value.length
   // Always in the same order: the one in use must not have the best place.
-  for (const p of chart.initials.toSorted((a, b) => a.name.localeCompare(b.name))) {
+  for (const p of initials.value.toSorted((a, b) => a.name.localeCompare(b.name))) {
     const { x, y } = at(p)
     // Seen from far away, the number of the runway is close: further out, beside or above.
     const side = Math.sign(x - middleX)
@@ -73,7 +78,7 @@ const labels = computed(() => {
     const place = firstFitting(places, [...points, ...(zone ? [zone] : []), ...marks], props.size, props.taken)
     if (place) marks.push(place)
   }
-  const courses = [...chart.entries.map((x) => ({ ...x, kind: 'zone' })), ...chart.exits.map((x) => ({ ...x, kind: 'exit' }))]
+  const courses = [...entries.value.map((x) => ({ ...x, kind: 'zone' })), ...exits.value.map((x) => ({ ...x, kind: 'exit' }))]
   const names = (small: boolean) =>
     shownTowns.value.filter((p) => Boolean(p.small) === small).map((p): Label => ({ text: p.name, ...at(p, -10), px: small ? 10 : 12, kind: 'town' }))
   return fitting<Label>(
@@ -85,7 +90,7 @@ const labels = computed(() => {
       ...(zoom.value >= DETAIL.courses
         ? [
             ...courses.map((x) => ({ text: `${String(x.courseDeg).padStart(3, '0')}°`, ...at(x.at), px: 11, kind: x.kind })),
-            ...chart.points.filter((p) => p.runways.length).map((p) => ({ text: format(ui.vac.entry, { runways: p.runways.join(', ') }), ...at(p, 33), px: 11, kind: 'zone' })),
+            ...chart.points.filter((p) => !props.bare && p.runways.length).map((p) => ({ text: format(ui.vac.entry, { runways: p.runways.join(', ') }), ...at(p, 33), px: 11, kind: 'zone' })),
           ]
         : []),
       ...names(true),
@@ -104,12 +109,12 @@ const labels = computed(() => {
     <rect v-for="(p, i) in shownTowns" :key="`t${i}`" :x="at(p).x - 3" :y="at(p).y - 3" width="6" height="6" class="fill-town stroke-ink-soft" />
     <path v-for="(p, i) in shownSummits" :key="`s${i}`" :transform="`translate(${at(p).x} ${at(p).y})`" d="M0 -4 L4 3 L-4 3 Z" class="fill-ink-soft" />
 
-    <path v-for="(x, i) in chart.exits" :key="`x${i}`" :d="line(x.points, 13)" class="fill-none stroke-exit" stroke-width="2" stroke-dasharray="8 5" />
-    <path v-for="(x, i) in chart.entries" :key="`e${i}`" :d="line(x.points)" class="fill-none stroke-zone" stroke-width="1.5" />
+    <path v-for="(x, i) in exits" :key="`x${i}`" :d="line(x.points, 13)" class="fill-none stroke-exit" stroke-width="2" stroke-dasharray="8 5" />
+    <path v-for="(x, i) in entries" :key="`e${i}`" :d="line(x.points)" class="fill-none stroke-zone" stroke-width="1.5" />
     <path :d="outline(chart.zone)" class="fill-none stroke-zone" stroke-width="8" stroke-opacity="0.2" />
     <path :d="outline(chart.zone)" class="fill-none stroke-zone" stroke-width="2" />
     <path
-      v-for="p in [...chart.points, ...chart.initials]" :key="p.name" :transform="`translate(${at(p).x} ${at(p).y})`"
+      v-for="p in [...chart.points, ...initials]" :key="p.name" :transform="`translate(${at(p).x} ${at(p).y})`"
       d="M0 -8 L7 5 L-7 5 Z" class="fill-zone stroke-white" stroke-width="1"
     />
     <text v-for="(x, i) in labels" :key="`${x.text}${i}`" :x="x.x" :y="x.y" dy="0.35em" class="chart-text" :class="x.kind" :style="{ fontSize: `${x.px ?? 13}px` }">{{ x.text }}</text>

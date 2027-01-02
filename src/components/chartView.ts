@@ -1,4 +1,4 @@
-import { clamp, type Point } from '../sim/geo'
+import { clamp, NM_TO_M, type Point } from '../sim/geo'
 
 /** What the chart shows: the place at its centre, and its scale in pixels for one metre. */
 export interface View extends Point {
@@ -54,6 +54,15 @@ export const toPx = (view: View, size: Size, p: Point): Point => ({
   x: size.width / 2 + (p.x - view.x) * view.scale,
   y: size.height / 2 - (p.y - view.y) * view.scale,
 })
+
+/** The other way round: the place that is under this pixel. */
+export const fromPx = (view: View, size: Size, { x, y }: Point): Point => ({ x: view.x + (x - size.width / 2) / view.scale, y: view.y - (y - size.height / 2) / view.scale })
+
+/** In the air, always the unit of the pilot. The metres are for the taxiways only. */
+const RULERS = [{ m: 100, text: '100 m' }, ...[0.1, 0.2, 0.5, 1, 2, 5, 10].map((nm) => ({ m: nm * NM_TO_M, text: `${String(nm).replace('.', ',')} NM` }))]
+const RULER_PX = 90
+/** The longest of these lengths that stays short on screen. */
+export const rulerFor = (scale: number) => RULERS.findLast((x) => x.m * scale <= RULER_PX) ?? RULERS[0]!
 
 /** The chart follows the hand: the place that was at `from` is now at `to`, `factor` times larger. In pixels. */
 export function move(view: View, size: Size, from: Point, to: Point, factor = 1): View {

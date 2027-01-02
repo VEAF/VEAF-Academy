@@ -1,5 +1,6 @@
-import { places, type Scenario, type Strip } from '../exercise/scenario'
-import type { Point } from '../sim/geo'
+import { paintedName, places, type Scenario, type Strip } from '../exercise/scenario'
+import { fromAxis, onAxis, type Point } from '../sim/geo'
+import type { ChartMap } from './chartView'
 
 /** Seen from above, nose up, around 0: the same aircraft on the chart and on the cards of a lesson. */
 export const PLANE = 'M0 -15 L2.5 -9 L2.5 -4 L16 0 L16 4 L2.5 3 L2 10 L6 13 L6 15 L-6 15 L-6 13 L-2 10 L-2.5 3 L-16 4 L-16 0 L-2.5 -4 L-2.5 -9 Z'
@@ -25,6 +26,28 @@ export function taxiwaysOf(s: Scenario): { lines: Point[][]; parking: Point } | 
 
 /** The runways of the airfield, always in the same order: the one in use must not come first in the page. */
 export const stripsOf = (s: Scenario): Strip[] => (s.parallel ? [s, s.parallel].toSorted((a, b) => Number(Boolean(a.apronAt)) - Number(Boolean(b.apronAt))) : [s])
+
+/** From the end of the runway to its name, and to the side of it, in pixels. */
+const [AWAY, NAME_ASIDE] = [22, 14]
+/** One of the runways, in pixels, with the names of its two ends. */
+export function stripOnScreen(s: Scenario, { world, runwayLengthM, runway: name, otherRunway }: Strip, view: ChartMap) {
+  const start = view.px(world.runway)
+  const end = view.px(fromAxis(world.runway, runwayLengthM, 0))
+  const width = Math.max(s.airfield.runway.value.widthM * view.scale, 9)
+  // Each number is written before its threshold, at the same distance whatever the scale.
+  const length = Math.hypot(end.x - start.x, end.y - start.y)
+  const away = { x: ((end.x - start.x) / length) * AWAY, y: ((end.y - start.y) / length) * AWAY }
+  // Of two runways side by side, each name goes a little to its own side: from far, they would be one over the other.
+  const beside = [s, s.parallel].find((x) => x && x.runway !== name)
+  const outside = beside && s.parallel ? Math.sign(onAxis(beside.world.runway, world.runway).right) * NAME_ASIDE : 0
+  const aside = { x: (-away.y / AWAY) * outside, y: (away.x / AWAY) * outside }
+  const names = [
+    { name: paintedName(name), x: start.x - away.x + aside.x, y: start.y - away.y + aside.y },
+    { name: paintedName(otherRunway), x: end.x + away.x + aside.x, y: end.y + away.y + aside.y },
+    // Always in the same order: the one in use must not come first in the page.
+  ].toSorted((a, b) => a.name.localeCompare(b.name))
+  return { start, end, width, names }
+}
 
 /** The windsock, seen from above, around its pole: the wide opening is at the pole, the thin end up. In pixels. */
 export const WINDSOCK_PX = 46

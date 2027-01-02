@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { soundOf, soundOfLabels } from '../src/audio/lines'
 import { exercises } from '../src/data'
-import { change, flyLiveOn, isTimeToChange, lineNow, lineOver, mayChange, mayTune, nextMessage, nextWords, readyToTalk, speak, startLive, stationOn, tickLive, type LiveSession, type RadioName } from '../src/exercise/live'
+import { change, flyLiveOn, isTimeToChange, lineNow, lineOver, mayChange, mayTune, nextMessage, nextWords, readyToTalk, silentS, speak, startLive, stationOn, tickLive, type LiveSession, type RadioName } from '../src/exercise/live'
 import { exerciseIds, loadScenario, type Flight, type Scenario, type Wingmen } from '../src/exercise/scenario'
 import { stepAt } from '../src/exercise/route'
 import { drawnFor, FORMAT, lastOf, scenarioOf, type Entry, type Journal, type Move } from '../src/journal/format'
@@ -67,6 +67,13 @@ describe('from the airfield to the AWACS', () => {
         `Leader: Magic, Archer, ${wingmen === 1 ? 'deux' : 'quatre'} ${s.aircraft.radioName!.value.short} au départ de ${s.airfield.station}, FL100, pour un entraînement au nord.`,
         ...(s.exercise.controlled ? ['Magic: Archer, Magic, bonjour, reçu.'] : []),
       ])
+    }
+  })
+  it('lets the leader finish their sentence before the first answer', () => {
+    for (const { s, x } of [atHandover(AUTO), atHandover(TOWER, 3), afterMagic(AUTO), afterMagic(TOWER, 3)]) {
+      const end = fly(s, say(s, x, s.mission ? 'vhf' : 'uhf'), (y) => y.log.at(-1)!.who === 'other', 60)
+      const [told, answer] = end.log.slice(-2)
+      expect(answer!.t - told!.t).toBeGreaterThanOrEqual(silentS(told!) - 0.1)
     }
   })
   it('leaves 5 to 10 seconds to set the radios', () => {

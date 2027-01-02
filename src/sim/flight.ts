@@ -102,6 +102,10 @@ export interface Orders {
   checkIn?: true
   /** The frequency of the radio: the AWACS, the name of another airfield, or a number that is nobody's. Absent: the airfield of the exercise. The aircraft itself does nothing with it. */
   tuned?: string
+  /** The preset of each of the two radios, for a pilot who has both. The aircraft itself does nothing with it. */
+  presets?: { uhf: number; vhf: number }
+  /** Second when the leader has told the wingmen to get ready for the next frequency. The aircraft itself does nothing with it. */
+  handoverT?: number
   /** A leader has asked the wingmen to try their engines. The aircraft itself does nothing with it. */
   runUp?: true
 }

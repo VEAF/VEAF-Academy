@@ -48,6 +48,7 @@ import LiveReport from './LiveReport.vue'
 import MessageComposer, { type Offer } from './MessageComposer.vue'
 import RadioLog from './RadioLog.vue'
 import RadioKnobs from './RadioKnobs.vue'
+import RadioPresets from './RadioPresets.vue'
 import ScratchpadBox from './ScratchpadBox.vue'
 import { liveTitle } from './titles'
 import WeatherMessage from './WeatherMessage.vue'
@@ -237,7 +238,7 @@ function openTalk() {
 /** Why the pilot cannot answer anybody. These answers name the runway. It never tells whether somebody is wrong. */
 const noAnswer = computed(() => {
   if (!s.slips) return ui.talk.repliesOff
-  if (tuned.value !== undefined || session.value.flight.t < 0) return ui.talk.nobodyThere
+  if (tuned.value !== undefined || session.value.flight.t < 0 || (s.handover && engine.stationOn(s, session.value, 'vhf') !== 'field')) return ui.talk.nobodyThere
   return knowsRunway(s, session.value.route) ? undefined : ui.talk.noRunway
 })
 const canAnswer = computed(() => !noAnswer.value)
@@ -253,6 +254,11 @@ type Recipient = 'toAll' | 'toOther' | 'toFlight'
 /** The wingmen have their own frequency: the choice is there during the whole flight, so it never tells when to use it. */
 const hasFlightRadio = engine.talksToFlight(s)
 const recipients: Recipient[] = ['toAll', ...(s.texts.replies ? ['toOther' as const] : []), ...(hasFlightRadio ? ['toFlight' as const] : [])]
+/** With two radios, the pilot chooses the one they talk on, and not who hears them. */
+const radioOf = (to: Recipient): engine.RadioName => (to === 'toFlight' ? 'uhf' : 'vhf')
+const nameOf = (to: Recipient) => (s.handover && to !== 'toOther' ? ui.talk.radios[radioOf(to)] : ui.talk[to])
+/** Is somebody already talking there? */
+const isTaken = (to: Recipient) => (s.handover ? engine.isTaken(s, session.value, radioOf(to)) : onAir.value !== undefined && to !== 'toFlight')
 const mayTalkTo = (to: Recipient) => (to === 'toOther' ? canAnswer.value : draft.value?.index !== undefined)
 const recipient = computed((): Recipient => (draft.value?.toOther ? 'toOther' : draft.value?.toFlight ? 'toFlight' : 'toAll'))
 function talkTo(to: Recipient) {
@@ -264,7 +270,7 @@ function talkTo(to: Recipient) {
 const tuned = computed(() => session.value.orders.tuned)
 /** What the radio to set shows. */
 const khz = computed(() => khzTuned(s, tuned.value))
-const frequency = computed(() => (recipient.value === 'toFlight' ? ui.talk.onFlight : s.radio ? format(ui.talk.onMhz, { mhz: mhzShown(khz.value) }) : tuned.value === MAGIC ? ui.talk.onMagic : tuned.value ? ui.talk.onOther : s.exercise.controlled ? ui.talk.onTower : ui.talk.onCommon))
+const frequency = computed(() => (s.handover ? format(ui.talk.onPreset, { radio: ui.talk.radios[radioOf(recipient.value)], preset: session.value.orders.presets![radioOf(recipient.value)] }) : recipient.value === 'toFlight' ? ui.talk.onFlight : s.radio ? format(ui.talk.onMhz, { mhz: mhzShown(khz.value) }) : tuned.value === MAGIC ? ui.talk.onMagic : tuned.value ? ui.talk.onOther : s.exercise.controlled ? ui.talk.onTower : ui.talk.onCommon))
 /** Back from a mission: every frequency that the pilot knows, in the same order during the whole flight, so that it never tells which one to take. */
 const frequencies = stationsOf(s)
 function tuneTo(station: string) {
@@ -277,6 +283,12 @@ const setting = computed(() => !composing.value && !explained.value && (props.ex
 const knobsLocked = computed(() => (props.exam ? onAir.value !== undefined : !engine.mayTune(s, session.value)))
 function tuneKhz(next: number) {
   session.value = engine.tune(s, session.value, stationAt(s, next))
+}
+const presets = computed(() => (!over.value && shown.value === undefined ? session.value.orders.presets : undefined))
+/** As the knobs: an exam never tells when they can be changed. */
+const presetsLocked = computed(() => !props.exam && !engine.mayChange(s, session.value))
+function changePreset(radio: engine.RadioName, preset: number) {
+  session.value = engine.change(s, session.value, radio, preset)
 }
 const nextRecipient = () => {
   const now = recipients.indexOf(recipient.value)
@@ -317,7 +329,7 @@ const place = (chosen: string[]) => draft.value && (draft.value = { ...draft.val
 /** The button that sends the sentence once it is ready, or that opens the choice: the focus goes there, and stays while the tower talks. */
 const toTheButton = () => nextTick(() => [sendButton.value, openButton.value, talkButton.value].find((x) => x?.offsetParent)?.focus({ preventScroll: true }))
 /** Why a sentence that is ready does not go, or would be said over somebody. */
-const busy = computed(() => (recipient.value !== 'toFlight' ? onAir.value && ui.talk.busy : held.value ? talking.value : undefined))
+const busy = computed(() => (isTaken(recipient.value) ? ui.talk.busy : held.value ? talking.value : undefined))
 function keep(message: engine.Message) {
   if (draft.value) {
     const { toOther, index } = draft.value
@@ -349,7 +361,7 @@ function send(message = draft.value?.message) {
   paused.value = false
   const { index, toOther, toFlight } = draft.value
   // Another frequency is never taken.
-  const over = onAir.value !== undefined && (toOther || !toFlight)
+  const over = isTaken(recipient.value)
   const { faults: { length: before }, flight } = session.value
   let needed = true
   if (toOther) {
@@ -360,7 +372,7 @@ function send(message = draft.value?.message) {
     const line = engine.pilotLine(s, index, engine.wholeRouteOf(s, session.value))
     const { advice: useless } = judgeWait(flown.value, session.value, line, { ...message, begun: draft.value.at })
     const nobody = waitsForNobody(flown.value, line, message.text, session.value.detours, flight, draft.value.at)
-    session.value = engine.speak(s, session.value, index, { ...message, flight: toFlight, begun: draft.value.at, ...(props.exam && { exam: true }) })
+    session.value = engine.speak(s, session.value, index, { ...message, flight: toFlight, ...(s.handover && { on: radioOf(recipient.value) }), begun: draft.value.at, ...(props.exam && { exam: true }) })
     needed = !useless
     if (!props.exam && !over && session.value.faults.length === before) advice.value = useless ?? message.advice ?? nobody ?? pointRemark(flown.value, line, flight, message.intent)
   }
@@ -382,8 +394,12 @@ const talking = computed(() => {
 const heardLast = computed(() => {
   if (!composing.value || !props.exam) return undefined
   const from = (x: engine.Transmission) => {
-    if (recipient.value === 'toFlight') return x.flight && x.who === 'other'
-    if (x.flight || x.who === 'pilot') return false
+    if (x.unheard) return false
+    const station = s.handover && recipient.value !== 'toOther' ? engine.stationOn(s, session.value, radioOf(recipient.value)) : undefined
+    if (station === 'magic') return x.magic && x.who !== 'pilot'
+    if (s.handover && recipient.value !== 'toOther' && !station) return false
+    if (station ? station === 'flight' : recipient.value === 'toFlight') return x.flight && x.who === 'other'
+    if (x.flight || x.who === 'pilot' || (s.handover && x.magic)) return false
     if (recipient.value === 'toOther') return x.callsign === answered.value
     return !s.exercise.controlled || (x.who === 'tower' && x.line >= 0)
   }
@@ -519,6 +535,7 @@ function goOn() {
 function retry(fault: engine.Fault) {
   const { index, draft: again } = tryAgain(s, film.value, fault, prepared.get(fault.flight))
   // With a radio to set, the frequency comes before the words: the knobs are there again.
+  if (engine.mayChange(s, film.value[index]!.session)) return jumpTo(film.value, index)
   jumpTo(film.value, index, s.radio && engine.isUnheardThere(s, film.value[index]!.session) ? undefined : again)
 }
 /** While looking at the past, the sentence being prepared waits: it is still there in the present. */
@@ -644,6 +661,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       </div>
       <!-- On a phone, above everything else: the pilot needs it for their first call. -->
       <RadioKnobs v-if="setsRadio && setting && !wide" class="mx-4 mt-2 shrink-0 sm:mx-5" :khz="khz" :known="frequencies.map((x) => x.text)" :locked="knobsLocked" @tune="tuneKhz" />
+      <RadioPresets v-if="presets && !composing && !explained && !wide" class="mx-4 mt-2 shrink-0 sm:mx-5" :scenario="s" :presets="presets" :locked="presetsLocked" @change="changePreset" />
       <!-- On a phone, the chart is too small for it. -->
       <ScratchpadBox v-if="!wide && !tutorial" class="mx-4 mt-2 shrink-0 sm:mx-5" />
       <WeatherMessage :key="here.runway" :scenario="here" :on-ground="view.flight.onGround" :exam="exam" :told="weather" :folded="pile !== undefined || (wide && (explained !== undefined || Boolean(advice || sight)))" :brief="composing || (draft !== undefined && !wide)" />
@@ -656,6 +674,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           <p v-if="!setting" class="mb-2 text-sm">{{ ui.talk.tuned }} : <strong class="font-mono">{{ mhzShown(khz) }}</strong></p>
           <RadioKnobs v-else :khz="khz" :known="frequencies.map((x) => x.text)" :locked="knobsLocked" @tune="tuneKhz" />
         </template>
+        <RadioPresets v-else-if="presets && (wide || composing || explained)" :scenario="s" :presets="presets" :locked="presetsLocked" :brief="composing || explained !== undefined" open @change="changePreset" />
         <label v-else-if="s.mission && !over && shown === undefined" class="mb-2 flex items-center gap-2 text-sm">
           {{ ui.talk.tuned }}
           <select class="min-h-9 flex-1 rounded-md border border-ink bg-white px-2 font-bold disabled:opacity-60" :value="tuned ?? s.airfield.id" :disabled="!engine.mayTune(s, session)" @change="tuneTo(($event.target as HTMLSelectElement).value)">
@@ -725,7 +744,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
         <template v-else>
           <fieldset v-if="composing && (canAnswer || hasFlightRadio)" class="mb-3 lg:mb-2">
             <legend class="mb-1 text-sm">
-              {{ ui.talk.to }} <span class="text-ink-soft max-lg:hidden">{{ withKeys(ui.talk.toKey, keys) }}</span>
+              {{ s.handover ? ui.talk.onWhich : ui.talk.to }} <span class="text-ink-soft max-lg:hidden">{{ withKeys(ui.talk.toKey, keys) }}</span>
               <span v-if="hasFlightRadio" role="status" class="max-xl:hidden" :class="recipient === 'toFlight' && 'font-bold text-zone'"> {{ frequency }}.</span>
             </legend>
             <div class="grid rounded-md border border-ink p-0.5" :class="recipients.length > 2 ? 'grid-cols-3' : 'grid-cols-2'">
@@ -733,7 +752,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
                 v-for="to in recipients" :key="to" type="button" :aria-pressed="recipient === to" class="min-h-9 rounded px-2 text-sm font-bold disabled:opacity-40"
                 :class="recipient === to ? 'bg-ink text-white' : 'text-ink'" :disabled="!mayTalkTo(to)" @click="talkTo(to)"
               >
-                {{ ui.talk[to] }}
+                {{ nameOf(to) }}
               </button>
             </div>
             <!-- On a computer, on the line of the question: the sentences need the room. -->

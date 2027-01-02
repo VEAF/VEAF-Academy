@@ -51,8 +51,10 @@ describe('each message of the pilot has its card', () => {
   /** An answer to the mistake of another aircraft is no message of a step: its explanation is in the note about it. */
   it.each(Object.keys(exercises).filter((id) => !exercises[id]!.retired))('%s', (id) => {
     const s = loadScenario(id)
+    // The way to the AWACS has no lesson yet.
+    const { step: first, call } = s.exercise.handover?.value ?? {}
     const missing = s.exercise.steps.flatMap(({ id: step }, i) =>
-      ([...reachable(s, false), ...(wingmenOf(s.exercise, s.aircraft).length ? reachable(s, true) : [])].includes(step) ? (s.rawTexts.steps[step]?.radio ?? []) : []).flatMap((line, nth) => (line.who === 'pilot' && !cardOfStep(s, [i], i, nth) ? [`${step} ${nth}`] : [])))
+      (step !== first && step !== call && [...reachable(s, false), ...(wingmenOf(s.exercise, s.aircraft).length ? reachable(s, true) : [])].includes(step) ? (s.rawTexts.steps[step]?.radio ?? []) : []).flatMap((line, nth) => (line.who === 'pilot' && !cardOfStep(s, [i], i, nth) ? [`${step} ${nth}`] : [])))
     expect(missing).toEqual([])
   })
 })

@@ -29,5 +29,7 @@ export const reply: typeof engine.reply = (s, session, message) =>
   act(session, { do: 'answer', message }, () => engine.reply(s, session, message))
 export const tune: typeof engine.tune = (s, session, to) =>
   act(session, { do: 'tune', ...(to !== undefined && { to }) }, () => engine.tune(s, session, to))
+export const change: typeof engine.change = (s, session, radio, preset) =>
+  act(session, { do: 'change', radio, preset }, () => engine.change(s, session, radio, preset))
 export const comeBack: typeof engine.comeBack = (s, session) => act(session, { do: 'comeBack' }, () => engine.comeBack(s, session))
 export const finishNow: typeof engine.finishNow = (s, session) => act(session, { do: 'toReport' }, () => engine.finishNow(s, session))

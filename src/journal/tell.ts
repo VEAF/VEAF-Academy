@@ -116,6 +116,7 @@ export function tell(journal: Journal, whole = false): Telling {
         case 'say': case 'answer': return !entry.message ? texts.answerNobody : flown ? undefined : format(texts.said, { who: texts.pilot, text: entry.message.text })
         case 'passed': return flown || !entry.text ? undefined : format(texts.said, { who: texts.pilot, text: entry.text })
         case 'tune': return again && format(texts.tuned, { station: tunedTo(again.s, entry.to) })
+        case 'change': return format(texts.changed, { preset: `${ui.talk.radios[entry.radio]} ${entry.preset}` })
         case 'quiet': return entry.wrong ? texts.quietWrong : texts.quiet
         case 'skip': case 'retry': case 'comeBack': case 'toReport': case 'goOn': case 'cut': case 'left': return texts[entry.do]
         case 'pause': case 'compose': case 'card': case 'voices': return texts[entry.do][entry.on ? 'on' : 'off']

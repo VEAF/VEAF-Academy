@@ -185,6 +185,7 @@ export function reached(s: Scenario, state: FlightState, orders: Orders, event: 
     case 'now':
     // Nobody else to wait for: with wingmen, see `happened`.
     case 'checkedIn':
+    case 'onNextZone':
       return true
     case 'nearHoldingPoint': {
       const { holdingPoint, holdingTurn } = places(s)

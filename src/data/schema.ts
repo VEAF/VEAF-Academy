@@ -349,6 +349,8 @@ export const eventNames = [
   'myCheckIn', 'myBriefing', 'myLineUp', 'myRunUp', 'myAirborne', 'myBreak', 'myLastTurn', 'myClear',
   /** Back from a mission: the pilot is on the frequency of the airfield, or should be by now. `onField`: and the wingmen have said that they are there. */
   'onFrequency', 'onField',
+  /** After a departure, the wingmen have all said that they are on the frequency of the AWACS: see `handover`. */
+  'onNextZone',
   /** What the flight does, as this wingman sees it: their turn to leave the parking, then to go to the runway. */
   'myTaxi', 'myTurnToLineUp',
   /** The leader tries their engines, puts full power, then breaks. */
@@ -358,6 +360,8 @@ export const eventNames = [
 ] as const
 
 const phase = z.enum(phaseNames)
+/** The number of a frequency on a radio. */
+const preset = z.number().int().min(1).max(20)
 export const orderSchema = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('hold') }),
   /** A wingman does what the flight does: the engine flies it, see `follow.ts`. */
@@ -641,6 +645,18 @@ export const exerciseSchema = z.strictObject({
    * answers on that frequency too. Without one, nobody does.
    */
   mission: sourced(z.strictObject({ /** Name of the step where it begins. */ step: text, startS: positive, station: text, mhz: positive, from: z.array(z.enum(['north', 'east', 'south', 'west'])).min(1) })).optional(),
+  /**
+   * After a departure, the leader takes the flight from the airfield to the AWACS, with two radios. `uhf`, `vhf`: the preset of each
+   * frequency. At the airfield, the VHF is on it and the UHF is for the flight. With the AWACS, it is the other way round. `step`: the
+   * words for the wingmen, `call`: the first call to the AWACS. `level`, `zone`: what that call says. `answerS`: from the words of the
+   * leader to the answer of the first wingman, whose sentence lasts `readS`, then between two answers. `waitS`: from the last answer
+   * to the first call on the new frequency, for everybody to set their radios.
+   */
+  handover: sourced(z.strictObject({
+    step: text, call: text, station: text,
+    uhf: z.strictObject({ magic: preset, flight: preset }), vhf: z.strictObject({ field: preset, flight: preset }),
+    level: text, zone: text, answerS: positive, readS: positive, waitS: positive,
+  })).optional(),
   /**
    * An approach by the ILS of the airfield, instead of `arrival`: the flight begins in the air, beside the line of the runway.
    * Distances from the threshold.
@@ -999,6 +1015,11 @@ export const exerciseTextsSchema = z.strictObject({
   mission: z.strictObject({ /** They left before the end of their exchange with it. */ left: text, onMagic: text, leftMagic: text, checkIn: text }).optional(),
   /** The radio is on the frequency of another airfield, or on one where there is nobody. */
   radio: z.strictObject({ elsewhere: text, nobody: text }).optional(),
+  /**
+   * With two radios, why nobody hears a message. `notYet`: the wingmen are still on the other frequency of the flight. `forFlight`, `forField`,
+   * `forMagic`: who it was for, when somebody else hears it. `notMagic`: the UHF is not on the AWACS. `alone`: the VHF is not for the flight, so the wingmen do not hear their leader any more. `waits`: some wingmen have not said that they are there. `first`, `others`: what the wingmen answer to the leader. `there`: what each one says on the new frequency.
+   */
+  handover: z.strictObject({ nobody: text, notYet: text, forFlight: text, forField: text, forMagic: text, notMagic: text, alone: text, waits: text, first: sourced(text), others: sourced(text), there: sourced(text) }).optional(),
   /** When the pilots say the name of the airfield. The messages follow it: see `spare`. */
   stationRule: sourced(text).optional(),
   /** What to do by the reporting points when nothing gives the runway in use. */

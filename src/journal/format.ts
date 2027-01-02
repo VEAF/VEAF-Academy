@@ -4,7 +4,7 @@
  */
 import { withoutBase } from '../exercise/lesson'
 import type { Reply } from '../exercise/slips'
-import type { FastSpeed, Message } from '../exercise/live'
+import type { FastSpeed, Message, RadioName } from '../exercise/live'
 import { drawnOthers } from '../exercise/participants'
 import { loadScenario, worldOf, type Flight, type Scenario } from '../exercise/scenario'
 import type { Conditions } from '../exercise/conditions'
@@ -33,6 +33,8 @@ export type Move =
   | { do: 'answer'; message?: Reply }
   /** Another frequency: see `Orders.tuned`. Nothing: the one of the airfield. */
   | { do: 'tune'; to?: string }
+  /** With two radios, another preset on one of them: see `Orders.presets`. */
+  | { do: 'change'; radio: RadioName; preset: number }
   /** Step by step: nothing to answer to what the others have just said. `wrong`: there was. */
   | { do: 'quiet'; wrong?: true }
   | { do: 'comeBack' }
@@ -111,6 +113,7 @@ export function drawnFor(s: Scenario): Pick<Journal, 'exercise' | 'conditions' |
       from: s.from,
       ...(s.mission && { mission: true }),
       ...(s.radio && { radio: true }),
+      ...(s.handover && { handover: true }),
       weatherKnown: s.weatherKnown,
       others,
       theirs: (s.theirs ?? s).aircraft.id,

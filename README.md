@@ -44,6 +44,8 @@ Il s'entraîne sur quatre terrains de la carte Caucase :
 
 En temps réel, le pilote peut aussi demander une **radio à régler** : il affiche la fréquence avant de parler. Sur une mauvaise fréquence, personne ne lui répond.
 
+Après un départ, un leader peut demander un **changement de fréquence** : il emmène sa patrouille de la fréquence du terrain à celle de Magic, avec deux radios, UHF et VHF.
+
 Sous chaque leçon, le menu dit où vous en êtes.
 Les réglages et cette progression restent dans le navigateur.
 Un compte facultatif les garde d'un appareil à l'autre.

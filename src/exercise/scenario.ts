@@ -71,7 +71,7 @@ export interface Flight {
   mission?: true
   /** In real time, the pilot sets the frequency before they call. Absent, as in older journals: the radio is already on the right one. */
   radio?: true
-  /** After a departure, the leader takes the flight to the AWACS, with two radios: see `handover` in the data. Absent, as in older journals: the flight ends when it leaves. */
+  /** With two radios, the leader takes the flight to the AWACS after a departure, or back from it with `mission`: see `handover` in the data. Absent, as in older journals: the flight ends when it leaves, and an arrival has one radio. */
   handover?: true
   /** Never drawn: on the other one of two runways side by side. See `Scenario.across`. */
   across?: true
@@ -207,7 +207,7 @@ export interface Scenario {
   mission?: { startS: number }
   /** In real time, the pilot sets the frequency themselves. */
   radio?: true
-  /** In real time, after a departure, the leader takes the flight to the AWACS. */
+  /** In real time, the leader takes the flight to the AWACS after a departure, or back from it after a mission. */
   handover?: true
   /** Where an arrival begins. Later, only the place of the aircraft counts. */
   from: Direction
@@ -292,14 +292,23 @@ function missionValues({ mission }: Exercise, field: Airfield): Record<string, s
   return { magic: mission.value.station, magicMhz: mhzShown(mission.value.mhz), fieldMhz: mhzSaid(own), otherMhz: mhzSaid(other), otherMhzShown: mhzShown(other) }
 }
 
-/** The words of a flight that goes to the AWACS. A preset is said with the letter of its radio. */
-function handoverValues({ handover }: Exercise): Record<string, string> {
-  if (!handover) return {}
-  const { station, uhf, vhf, level, zone } = handover.value
-  return { magic: station, magicPreset: `Uniform ${uhf.magic}`, flightBefore: `Uniform ${uhf.flight}`, flightAfter: `Victor ${vhf.flight}`, fieldPreset: `Victor ${vhf.field}`, level, zone }
+/** The words of a flight that goes to the AWACS, or comes back. A preset is said with the letter of its radio. */
+function handoverValues(exercise: Exercise, field: Pick<Airfield, 'station'>, back: boolean): Record<string, string> {
+  if (!exercise.handover) return {}
+  const { station, uhf, vhf, level, zone } = exercise.handover.value
+  return { magic: station, magicPreset: `Uniform ${uhf.magic}`, fieldPreset: `Victor ${vhf.field}`, flightAtField: `Uniform ${uhf.flight}`, flightWithMagic: `Victor ${vhf.flight}`, level, zone, ...nextFrequency({ exercise, airfield: field }, back) }
 }
-/** Does the leader take this flight to the AWACS? */
-const goesToMagic = ({ handover, follows }: Exercise, { start, handover: wanted }: Flight, wingmen: Wingmen) => Boolean(wanted && handover && !follows && start === 'parking' && wingmen)
+/** What changes with the way: who is next, and the two frequencies of the flight. `back`: to the airfield. */
+export function nextFrequency({ exercise: { handover }, airfield }: { exercise: Exercise; airfield: Pick<Airfield, 'station'> }, back: boolean): Record<string, string> {
+  const { station, uhf, vhf } = handover!.value
+  const [atField, withMagic] = [`Uniform ${uhf.flight}`, `Victor ${vhf.flight}`]
+  return back
+    ? { next: airfield.station, nextPreset: `Victor ${vhf.field}`, flightBefore: withMagic, flightAfter: atField, flightRadio: 'UHF' }
+    : { next: station, nextPreset: `Uniform ${uhf.magic}`, flightBefore: atField, flightAfter: withMagic, flightRadio: 'VHF' }
+}
+/** Does the leader take this flight to the AWACS, or back from it? */
+const handsOver = (exercise: Exercise, flight: Flight, wingmen: Wingmen) =>
+  Boolean(flight.handover && exercise.handover && !exercise.follows && wingmen && (flight.start === 'parking' || comesFromMission(exercise, flight)))
 
 /** Back from a mission, the wingmen say that they are there just before the first call to the airfield: a leader may answer them first, as on the parking. */
 const afterCheckIn = (texts: ExerciseTexts, { steps }: Exercise): ExerciseTexts => ({
@@ -871,7 +880,7 @@ export function buildScenario(
     rotate: String(plane.rotateKt.value),
     tower: mhzShown(field.towerMhz.value),
     ...missionValues(exercise, field),
-    ...handoverValues(exercise),
+    ...handoverValues(exercise, field, comesFromMission(exercise, flight)),
     aircraft: plane.name,
     ...(plane.radioName && { type: plane.radioName.value.short, planes: `${({ 0: 'un', 1: 'deux', 3: 'quatre' } as const)[wingmen]} ${plane.radioName.value.short}` }),
     ...(plane.initialHeightFt && { initial: feet(initialFt({ aircraft: plane, airfield: field })) }),
@@ -949,8 +958,8 @@ export function buildScenario(
     start: flight.start,
     ...(comesFromMission(exercise, flight) && { mission: { startS: exercise.mission!.value.startS } }),
     // With two radios, each one has its presets.
-    ...(flight.radio && !exercise.follows && !goesToMagic(exercise, flight, wingmen) && { radio: true as const }),
-    ...(goesToMagic(exercise, flight, wingmen) && { handover: true as const }),
+    ...(flight.radio && !exercise.follows && !handsOver(exercise, flight, wingmen) && { radio: true as const }),
+    ...(handsOver(exercise, flight, wingmen) && { handover: true as const }),
     from,
     weatherKnown: flight.weatherKnown,
     runwayKnown,
@@ -1006,7 +1015,7 @@ export function buildScenario(
   const holds: Holds = {
     runway: runwayKnown, empty: !(flight.others.length || (!exercise.controlled && flight.movements?.length)) || flight.across === true, pair: wingmen <= 1, alone: !wingmen || exercise.follows !== undefined, baseSide: true,
   }
-  const today = (now: Holds, bothEnds: boolean) => textsToday(scenario.mission && wingmen ? afterCheckIn(texts, exercise) : texts, { entry: waysOf('entries'), exit: waysOf('exits') }, now, bothEnds, canBreak(plane) && wingmen > 0, all.circuit, field.zoneCeilingFt?.value === field.transitMaxFt?.value)
+  const today = (now: Holds, bothEnds: boolean) => textsToday(scenario.mission && wingmen && !scenario.handover ? afterCheckIn(texts, exercise) : texts, { entry: waysOf('entries'), exit: waysOf('exits') }, now, bothEnds, canBreak(plane) && wingmen > 0, all.circuit, field.zoneCeilingFt?.value === field.transitMaxFt?.value)
   return {
     ...scenario,
     texts: today(holds, !flight.weatherKnown),

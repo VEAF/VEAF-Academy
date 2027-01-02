@@ -5,7 +5,7 @@
  * when a sentence has been heard.
  */
 import { airfields } from '../data'
-import { blocks, type Block, type Call, type EventName, type ExerciseStep, type Later, type PilotLine, type RadioLine } from '../data/schema'
+import { blocks, type Block, type Call, type EventName, type Exercise, type ExerciseStep, type Later, type PilotLine, type RadioLine } from '../data/schema'
 import { step as fly, STEP_S, type FlightState, type Orders } from '../sim/flight'
 import { inside as isInside } from '../sim/geo'
 import { isOutOfLastTurn, reached } from './events'
@@ -149,8 +149,8 @@ export interface Fault {
 }
 
 /** Where the radio is, when it is not on the frequency of the airfield: with the AWACS, at another airfield, or with nobody. */
-/** `notMagic`: with two radios, the one for the AWACS is not on it. */
-export type OffField = 'onMagic' | 'elsewhere' | 'nobody' | 'notMagic'
+/** `notMagic`, `notField`: with two radios, the one for the AWACS or for the airfield is not on it. */
+export type OffField = 'onMagic' | 'elsewhere' | 'nobody' | 'notMagic' | 'notField'
 
 export interface LiveSession extends OthersState, Announced {
   /** `stopped`: no clearance, the exercise ends here. */
@@ -626,11 +626,13 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
     return transmit({ ...session, question: { ...question, put: true } }, who === 'tower' ? { ...said, who, line, ...(isMagic(s, session, line) && { magic: true as const }) } : { ...said, who, callsign, line: -1 })
   }
   session = closeSlip(s, session)
-  const there = session.owed.find((x) => x.magic)
+  const there = session.owed.find((x) => x.changed)
   if (there) {
+    const marks = there.magic && { magic: true as const }
     const heard = otherSays({ ...session, owed: session.owed.filter((x) => x !== there) }, there.callsign, there.text)
-    if (stationOn(s, session, 'uhf') === 'magic') return { ...heard, onAir: { ...heard.onAir!, magic: true }, log: [...heard.log.slice(0, -1), { ...heard.onAir!, magic: true }] }
-    session = { ...heard, onAir: undefined, log: [...heard.log.slice(0, -1), { ...heard.onAir!, magic: true, unheard: true }] }
+    const onAir = { ...heard.onAir!, ...marks }
+    if (there.magic ? stationOn(s, session, 'uhf') === 'magic' : stationOn(s, session, 'vhf') === 'field') return { ...heard, onAir, log: [...heard.log.slice(0, -1), onAir] }
+    session = { ...heard, onAir: undefined, log: [...heard.log.slice(0, -1), { ...onAir, unheard: true }] }
   }
   if (changesRadio(s) && !hearsField(s, session) && session.flight.t >= 0) session = talkWithoutPilot(s, session)
   const talking = s.leads ? undefined : othersTalk(s, session, fast)
@@ -747,7 +749,7 @@ function talk(s: Scenario, session: LiveSession, fast = false): LiveSession {
     const said = session.log.findLast((x) => x.who === 'tower' && x.line >= 0)
     if (said) return transmit({ ...goTo(session, session.lineIndex), asked: now.id }, { ...said, t })
   }
-  return overHere || isHandover(s, s.exercise.steps[now.id.step]!) ? { ...session, phase: 'finished' } : session
+  return overHere || (!s.mission && isHandover(s, s.exercise.steps[now.id.step]!)) ? { ...session, phase: 'finished' } : session
 }
 
 const BEFORE_S = 5
@@ -937,8 +939,11 @@ function farFrom(session: LiveSession): LiveSession | undefined {
 }
 const isMagic = (s: Scenario, session: LiveSession, line: number) => wholeScript(s, session)[line]?.line.magic === true
 /** Why nobody at the airfield can hear this message. Nothing: they can, or it is for somebody else. */
-const offField = (s: Scenario, { orders: { tuned, presets } }: LiveSession, line: PilotLine): OffField | undefined =>
-  (s.handover && line.magic && presets!.uhf !== presetsAfter(s).uhf ? 'notMagic' : !changesRadio(s) || tuned === undefined || line.magic || line.flight ? undefined : tuned === MAGIC ? 'onMagic' : Object.hasOwn(airfields, tuned) ? 'elsewhere' : 'nobody')
+const offField = (s: Scenario, session: LiveSession, line: PilotLine): OffField | undefined => {
+  const { tuned } = session.orders
+  if (s.handover) return line.flight ? undefined : line.magic ? (stationOn(s, session, 'uhf') === 'magic' ? undefined : 'notMagic') : stationOn(s, session, 'vhf') === 'field' ? undefined : 'notField'
+  return !changesRadio(s) || tuned === undefined || line.magic || line.flight ? undefined : tuned === MAGIC ? 'onMagic' : Object.hasOwn(airfields, tuned) ? 'elsewhere' : 'nobody'
+}
 
 /** Would the next message reach nobody, with the radio as it is? */
 export function isUnheardThere(s: Scenario, session: LiveSession): boolean {
@@ -947,7 +952,7 @@ export function isUnheardThere(s: Scenario, session: LiveSession): boolean {
 }
 /** The same, in words. */
 export const whyUnheard = ({ texts }: Scenario, why: NonNullable<Fault['radio']> | 'leftMagic' | 'checkIn'): string =>
-  (why === 'notMagic' ? texts.handover?.notMagic : why === 'elsewhere' || why === 'nobody' ? texts.radio?.[why] : texts.mission?.[why]) ?? ''
+  (why === 'notMagic' || why === 'notField' ? texts.handover?.[why] : why === 'elsewhere' || why === 'nobody' ? texts.radio?.[why] : texts.mission?.[why]) ?? ''
 
 /** May the pilot change their frequency? Not while somebody talks, and not once the airfield has answered: they stay with it. */
 export const mayTune = (s: Scenario, session: LiveSession): boolean =>
@@ -958,14 +963,20 @@ export const calledField = (s: Scenario, session: LiveSession) => {
   return session.log.some((x) => x.who === 'pilot' && x.passed && !x.flight && lines[x.line]?.line.magic === undefined)
 }
 
-// --- Two radios: from the airfield to the AWACS ------------------------------------------------------
+// --- Two radios: from the airfield to the AWACS, and back --------------------------------------------
 
 export const radioNames = ['vhf', 'uhf'] as const
 export type RadioName = (typeof radioNames)[number]
-/** At the airfield: the VHF on its frequency, the UHF for the flight. */
-const presetsBefore = (s: Scenario): NonNullable<Orders['presets']> => ({ uhf: s.exercise.handover!.value.uhf.flight, vhf: s.exercise.handover!.value.vhf.field })
+type Presets = NonNullable<Orders['presets']>
+type HandoverData = NonNullable<Exercise['handover']>['value']
+/** The VHF on the frequency of the airfield, the UHF for the flight. */
+const atField = ({ uhf, vhf }: HandoverData): Presets => ({ uhf: uhf.flight, vhf: vhf.field })
 /** With the AWACS: the other way round. */
-const presetsAfter = (s: Scenario): NonNullable<Orders['presets']> => ({ uhf: s.exercise.handover!.value.uhf.magic, vhf: s.exercise.handover!.value.vhf.flight })
+const withAwacs = ({ uhf, vhf }: HandoverData): Presets => ({ uhf: uhf.magic, vhf: vhf.flight })
+const presetsBefore = (s: Scenario): Presets => (s.mission ? withAwacs : atField)(s.exercise.handover!.value)
+const presetsAfter = (s: Scenario): Presets => (s.mission ? atField : withAwacs)(s.exercise.handover!.value)
+/** The radio of the flight, once everybody has changed. */
+const flightRadioAfter = (s: Scenario): RadioName => (s.mission ? 'uhf' : 'vhf')
 /** Who is on this radio, with its preset as it is. Nothing: nobody. */
 export function stationOn(s: Scenario, { orders: { presets } }: Pick<LiveSession, 'orders'>, radio: RadioName): 'field' | 'flight' | 'magic' | undefined {
   const known = Object.entries(s.exercise.handover!.value[radio]) as ['field' | 'flight' | 'magic', number][]
@@ -975,28 +986,44 @@ export function stationOn(s: Scenario, { orders: { presets } }: Pick<LiveSession
 export const isTaken = (s: Scenario, session: LiveSession, radio: RadioName): boolean =>
   session.onAir !== undefined && stationOn(s, session, radio) === (session.onAir.magic ? 'magic' : 'field')
 /** The radio of the wingmen for the flight: they change it once the last one has answered. */
-const radioOfWing = ({ wing }: LiveSession): RadioName => (haveChanged(wing) ? 'vhf' : 'uhf')
+const radioOfWing = (s: Scenario, { wing }: LiveSession): RadioName => (haveChanged(wing) === (s.mission !== undefined) ? 'uhf' : 'vhf')
 /** Does the pilot hear what is said on the frequency of the flight? */
-const hearsWing = (s: Scenario, session: LiveSession): boolean => !s.handover || stationOn(s, session, radioOfWing(session)) === 'flight'
-const isHandover = (s: Scenario, { id }: ExerciseStep): boolean => s.handover === true && (id === s.exercise.handover!.value.step || id === s.exercise.handover!.value.call)
+const hearsWing = (s: Scenario, session: LiveSession): boolean => !s.handover || stationOn(s, session, radioOfWing(s, session)) === 'flight'
+/** The steps of the change of frequency, but the first call to the airfield on the way back: it is the one of any arrival. */
+const isHandover = (s: Scenario, { id }: ExerciseStep): boolean => {
+  if (!s.handover) return false
+  const { step, call, back } = s.exercise.handover!.value
+  return id === step || id === call || id === back
+}
 
-/** May the pilot change a preset? Not before they have left the airfield. */
-export const mayChange = (s: Scenario, session: LiveSession): boolean =>
-  s.handover === true && session.phase === 'flying' && isHandover(s, stepAt(s, session.route, session.stepIndex))
+/**
+ * May the pilot change a preset? Not before they have left the airfield, or the AWACS on the way back. Once the airfield has heard
+ * them, the radio that is on it stays there.
+ */
+export function mayChange(s: Scenario, session: LiveSession, radio?: RadioName): boolean {
+  if (!s.handover || session.phase !== 'flying') return false
+  if (!s.mission) return isHandover(s, stepAt(s, session.route, session.stepIndex))
+  if (calledField(s, session)) return radio === flightRadioAfter(s)
+  return !wholeScript(s, session)[session.lineIndex]?.line.magic && !session.onAir?.magic
+}
 export function change(s: Scenario, session: LiveSession, radio: RadioName, preset: number): LiveSession {
-  if (!mayChange(s, session) || session.orders.presets![radio] === preset) return session
+  if (!mayChange(s, session, radio) || session.orders.presets![radio] === preset) return session
   return { ...session, orders: { ...session.orders, presets: { ...session.orders.presets!, [radio]: preset } } }
 }
 /** The app changes both, for a pilot that it flies: once the wingmen have answered. */
 export const isTimeToChange = (s: Scenario, session: LiveSession): boolean =>
-  mayChange(s, session) && session.orders.handoverT !== undefined && haveChanged(session.wing) && radioNames.some((x) => session.orders.presets![x] !== presetsAfter(s)[x])
+  s.handover === true && haveChanged(session.wing) && radioNames.some((x) => mayChange(s, session, x) && session.orders.presets![x] !== presetsAfter(s)[x])
 export const changeBoth = (s: Scenario, session: LiveSession): LiveSession => radioNames.reduce((now, x) => change(s, now, x, presetsAfter(s)[x]), session)
+
+/** Is it the first message to those who are on the new frequency? */
+const isFirstCall = (s: Scenario, session: LiveSession, line: PilotLine): boolean =>
+  s.handover === true && !line.flight && (s.mission ? !line.magic && !calledField(s, session) : line.magic === true)
 
 /** Why this message is not heard by those it is for, on this radio. Nothing: they hear it. */
 function offRadio(s: Scenario, session: LiveSession, line: PilotLine, on: RadioName): string | undefined {
   const { nobody, notYet, forFlight, forField, forMagic } = s.texts.handover!
   const station = stationOn(s, session, on)
-  if (!station || (station === 'flight' && line.flight && on !== radioOfWing(session))) return s.interpolate(station ? notYet : nobody)
+  if (!station || (station === 'flight' && line.flight && on !== radioOfWing(s, session))) return s.interpolate(station ? notYet : nobody)
   if (line.flight) return station === 'flight' ? undefined : s.interpolate(forFlight)
   if (line.magic) return station === 'magic' ? undefined : s.interpolate(forMagic)
   return station === 'field' ? undefined : s.interpolate(forField)
@@ -1225,8 +1252,8 @@ function spoken(s: Scenario, session: LiveSession, index: number, message: Messa
   const backToT = Math.max(t - 1, open ? session.openSinceT! : startT(s))
   if (message.problems) faults = [...faults, { kind: 'wrong', line: index, id, message, turn, ...(asks && { question: asks, quiet: true as const }), ...(isUnseen(s, line, flight, session.detours) && { unseen: true }), flight, backToT }]
   else if (open && wait) faults = [...faults, { kind: 'busy', line: index, id, message, blocker: blockerAhead(s, step, flight, session.orders, session.detours), flight, backToT }]
-  // The AWACS has heard it. But the wingmen are on the other radio, without their leader.
-  else if (said.passed && s.handover && line.magic && session.orders.presets!.vhf !== presetsAfter(s).vhf) faults = [...faults, { kind: 'wrong', line: index, id, message: { ...message, problems: { missing: [], order: false, whys: [s.interpolate(s.texts.handover!.alone)] } }, flight, backToT }]
+  // They have heard it. But the wingmen are on the other radio, without their leader.
+  else if (said.passed && isFirstCall(s, session, line) && session.orders.presets![flightRadioAfter(s)] !== presetsAfter(s)[flightRadioAfter(s)]) faults = [...faults, { kind: 'wrong', line: index, id, message: { ...message, problems: { missing: [], order: false, whys: [s.interpolate(s.texts.handover!.alone)] } }, flight, backToT }]
   // An exchange that is over was already counted as late.
   else if (!open && index >= session.lineIndex) faults = [...faults, { kind: 'early', line: index, id, message, turn, waits: whyWait(s, session, step.decideAt), ...(waited?.blocker && { blocker: waited.blocker }), flight, backToT }]
   else if (session.late || index < session.lineIndex || (session.asked && sameLine(session.asked, id))) {
@@ -1239,7 +1266,7 @@ function spoken(s: Scenario, session: LiveSession, index: number, message: Messa
   const announced = said.passed && message.intent ? announce(session, message.intent, waitingIntent(s, id.step), isEarly(line)) : {}
   // The words themselves give this order, on time or late: until then, the wingmen keep quiet.
   const orders = between && !message.problems && asksWing(step) ? giveOrders(s, flight, session.orders, [{ do: 'checkIn' }])
-    : s.handover && s.exercise.steps[id.step]!.id === s.exercise.handover!.value.step && between && open && !message.problems ? { ...session.orders, handoverT: t } : session.orders
+    : s.handover && s.exercise.steps[id.step]!.id === s.exercise.handover!.value[s.mission ? 'back' : 'step'] && between && open && !message.problems ? { ...session.orders, handoverT: t } : session.orders
   // From here, a silence is told at once: see `talk`.
   const put = asks ?? again
   const reply = exam && !open && !unheard && !between && index >= session.lineIndex ? tooEarly(s, s.exercise.steps[id.step]!.id, id.nth, !message.problems) : undefined

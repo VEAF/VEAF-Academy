@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { soundOf, soundOfLabels } from '../src/audio/lines'
 import { exercises } from '../src/data'
-import { change, flyLiveOn, isTimeToChange, lineNow, lineOver, mayChange, mayTune, nextMessage, nextWords, readyToTalk, speak, startLive, stationOn, tickLive, type LiveSession, type RadioName } from '../src/exercise/live'
+import { change, flyLiveOn, isTimeToChange, lineNow, lineOver, mayChange, mayTune, nextMessage, nextWords, readyToTalk, silentS, speak, startLive, stationOn, tickLive, type LiveSession, type RadioName } from '../src/exercise/live'
 import { exerciseIds, loadScenario, type Flight, type Scenario, type Wingmen } from '../src/exercise/scenario'
 import { stepAt } from '../src/exercise/route'
 import { drawnFor, FORMAT, lastOf, scenarioOf, type Entry, type Journal, type Move } from '../src/journal/format'
@@ -9,7 +9,7 @@ import { replay } from '../src/journal/replay'
 import { linesOf, tell } from '../src/journal/tell'
 import { drawScenario, kindsLeft, namesThatCount } from '../src/scenario/draw'
 import { unlisted } from './listed'
-import { freeTraining, newScenario, readScenario, Refused } from '../src/scenario/format'
+import { freeTraining, newScenario, RANDOM, readScenario, Refused } from '../src/scenario/format'
 
 const flightOf = (more: Partial<Flight> = {}): Flight => ({ start: 'parking', weatherKnown: true, others: [], handover: true, wingmen: 1, ...more })
 const load = (id: string, more: Partial<Flight> = {}) => loadScenario(id, undefined, flightOf(more))
@@ -65,8 +65,15 @@ describe('from the airfield to the AWACS', () => {
         ...numbers.map((n) => `Archer ${n}: ${n === 2 ? 'Magic, Uniform 1, Archer, Victor 13, 2.' : `${n}.`}`),
         ...numbers.map((n) => `Archer ${n}: Archer ${n}.`),
         `Leader: Magic, Archer, ${wingmen === 1 ? 'deux' : 'quatre'} ${s.aircraft.radioName!.value.short} au départ de ${s.airfield.station}, FL100, pour un entraînement au nord.`,
-        ...(s.exercise.controlled ? ['Magic: Archer, Magic, bonjour.'] : []),
+        ...(s.exercise.controlled ? ['Magic: Archer, Magic, bonjour, reçu.'] : []),
       ])
+    }
+  })
+  it('lets the leader finish their sentence before the first answer', () => {
+    for (const { s, x } of [atHandover(AUTO), atHandover(TOWER, 3), afterMagic(AUTO), afterMagic(TOWER, 3)]) {
+      const end = fly(s, say(s, x, s.mission ? 'vhf' : 'uhf'), (y) => y.log.at(-1)!.who === 'other', 60)
+      const [told, answer] = end.log.slice(-2)
+      expect(answer!.t - told!.t).toBeGreaterThanOrEqual(silentS(told!) - 0.1)
     }
   })
   it('leaves 5 to 10 seconds to set the radios', () => {
@@ -134,7 +141,7 @@ describe('a mistake on the way to the AWACS', () => {
     expect(said.faults).toHaveLength(1)
     expect(whys(said)).toContain("votre VHF n'est pas sur Victor 13")
     const end = fly(s, said, (y) => y.phase !== 'flying')
-    expect(end.log.at(-1)!.text).toBe('Archer, Magic, bonjour.')
+    expect(end.log.at(-1)!.text).toBe('Archer, Magic, bonjour, reçu.')
   })
   it('before the wingmen are all there', () => {
     const { s, x } = atHandover(TOWER, 3)
@@ -210,10 +217,142 @@ describe('the choice of the AWACS after a departure', () => {
     expect(flight).toEqual(drawnFor(drawn(file)).flight)
   })
   it('is refused where it means nothing', () => {
-    for (const other of [{ ...file, wingmen: 0 as const }, { ...file, role: 'wingman' as const }, newScenario({ flight: 'arrival', airfield: 'kutaisi', wingmen: 1, role: 'leader' })]) {
+    for (const other of [{ ...file, wingmen: 0 as const }, { ...file, role: 'wingman' as const }, newScenario({ flight: 'circuit', airfield: 'kutaisi' })]) {
       expect(namesThatCount(kindsLeft(other))).not.toContain('handover')
       expect(() => drawn({ ...other, handover: true })).toThrow(Refused)
     }
     expect(namesThatCount(kindsLeft(file))).toContain('handover')
+  })
+  it('takes an arrival back from a mission, and no other one', () => {
+    const arrival = newScenario({ flight: 'arrival', airfield: 'kutaisi', wingmen: 1, role: 'leader' })
+    expect(namesThatCount(kindsLeft(arrival))).toContain('handover')
+    expect(() => drawn({ ...arrival, handover: true })).toThrow(Refused)
+    expect(() => drawn({ ...arrival, mission: false, handover: true })).toThrow(Refused)
+    const back = drawn({ ...arrival, mission: true, handover: true })
+    expect([back.handover, back.mission !== undefined]).toEqual([true, true])
+    const { handover, ...flight } = drawnFor(back).flight
+    expect(handover).toBe(true)
+    expect(flight).toEqual(drawnFor(drawn({ ...arrival, mission: true })).flight)
+    // Left to chance: two radios only with a mission, and always with one when they are asked for.
+    for (let n = 1; n < 12; n++) {
+      const any = drawScenario({ ...arrival, mission: RANDOM, handover: RANDOM }, n, pilot, { steps: false }).scenario
+      expect(any.handover && !any.mission).toBeFalsy()
+      expect(drawScenario({ ...arrival, mission: RANDOM, handover: true }, n, pilot, { steps: false }).scenario.handover).toBe(true)
+    }
+  })
+})
+
+// --- Back from the AWACS -----------------------------------------------------------------------------
+
+const comingBack = mine.filter((id) => exercises[id]!.mission)
+const loadBack = (id: string, more: Partial<Flight> = {}) => load(id, { start: 'arrival', from: exercises[id]!.mission!.value.from[0], mission: true, ...more })
+/** With Magic, all is said. The leader has to talk to the wingmen. */
+function afterMagic(id: string, wingmen: Wingmen = 1): { s: Scenario; x: LiveSession } {
+  const s = loadBack(id, { wingmen })
+  let x = startLive(s)
+  while (lineNow(s, x, nextMessage(s, x)!).magic) x = fly(s, say(s, fly(s, x, (y) => y.openSinceT !== undefined && !y.onAir), 'uhf'), (y) => !y.onAir && !y.owed.length && y.openSinceT !== undefined)
+  return { s, x }
+}
+const toField = (s: Scenario, x: LiveSession) => change(s, change(s, x, 'vhf', 1), 'uhf', 13)
+const changed = (x: LiveSession) => x.wing.every((w) => w.handover)
+const allThere = (x: LiveSession) => x.wing.every((w) => w.handover === 'there') && !x.owed.length && !x.onAir && x.openSinceT !== undefined
+
+describe('back from the AWACS to the airfield', () => {
+  it('goes on everywhere without a mistake, then like any arrival', () => {
+    expect(comingBack.length).toBeGreaterThanOrEqual(8)
+    for (const id of comingBack) for (const wingmen of [1, 3] as Wingmen[]) {
+      const s = loadBack(id, { wingmen })
+      const where = `${id} ${wingmen}`
+      expect(startLive(s).orders, where).toMatchObject({ presets: { uhf: 1, vhf: 13 } })
+      const end = flyLiveOn(s, startLive(s))
+      expect(end.phase, where).toBe('finished')
+      expect(end.faults, where).toEqual([])
+      for (const x of end.log) expect(unlisted(x.parts ? soundOfLabels(s, x.parts) : soundOf(s, x)), x.text).toEqual([])
+      const words = onRadio(end.log)
+      const numbers = [2, 3, 4].slice(0, wingmen)
+      const { station } = s.airfield
+      const first = words.findIndex((x) => x.includes('se prépare'))
+      expect(words.slice(0, first).every((x) => /Magic|contactez|décimale/.test(x)), where).toBe(true)
+      expect(words.slice(first, first + 1 + 2 * wingmen), where).toEqual([
+        `Leader: On se prépare à passer avec ${station}, Victor 1, et Uniform 13 pour la patrouille.`,
+        ...numbers.map((n) => `Archer ${n}: ${n === 2 ? `${station}, Victor 1, Archer, Uniform 13, 2.` : `${n}.`}`),
+        ...numbers.map((n) => `Archer ${n}: Archer ${n}.`),
+      ])
+      expect(words[first + 1 + 2 * wingmen], where).toMatch(new RegExp(`^Leader: ${station}, Archer,`))
+      // Everything is over before an ordinary arrival begins.
+      expect(end.log[first + 2 * wingmen]!.t, where).toBeLessThan(0)
+      // Then the same words as with one radio.
+      const plain = loadBack(id, { wingmen, handover: undefined })
+      const usual = onRadio(flyLiveOn(plain, startLive(plain)).log)
+      const from = usual.findIndex((x) => x.startsWith(`Leader: ${station}, Archer,`))
+      // They call some seconds later, so a little nearer.
+      const anywhere = (x: string) => x.replace(/à \d+ minutes?/, 'à N minutes')
+      expect(words.slice(first + 1 + 2 * wingmen).map(anywhere), where).toEqual(usual.slice(from).map(anywhere))
+    }
+  })
+  it('keeps the presets while the pilot is with Magic, then the VHF once the airfield has heard them', () => {
+    for (const id of [TOWER, AUTO]) {
+      const first = startLive(loadBack(id))
+      expect(mayChange(loadBack(id), first)).toBe(false)
+      const { s, x } = afterMagic(id)
+      expect(mayChange(s, x)).toBe(true)
+      const ready = fly(s, toField(s, fly(s, say(s, x, 'vhf'), changed)), allThere)
+      const called = say(s, ready, 'vhf')
+      expect(called.faults, id).toEqual([])
+      expect(called.log.at(-1)!.passed, id).toBe(true)
+      expect([mayChange(s, called, 'vhf'), mayChange(s, called, 'uhf')], id).toEqual([false, true])
+    }
+  })
+})
+
+describe('a mistake on the way back', () => {
+  it('on the radio of Magic, the wingmen hear nothing', () => {
+    const { s, x } = afterMagic(TOWER)
+    const said = say(s, x, 'uhf')
+    expect(said.orders.handoverT).toBeUndefined()
+    expect(whys(said)).toContain('Ce message est pour vos ailiers')
+  })
+  it('with the radios already changed, the wingmen are still on the other frequency', () => {
+    const { s, x } = afterMagic(TOWER)
+    expect(whys(say(s, toField(s, x), 'uhf'))).toContain('Vos ailiers sont encore sur Victor 13')
+  })
+  it('without the airfield on the VHF, nobody is heard there', () => {
+    for (const id of [TOWER, AUTO]) {
+      const { s, x } = afterMagic(id, 3)
+      const waiting = fly(s, say(s, x, 'vhf'), allThere, 100)
+      expect(waiting.log.filter((y) => y.unheard && /^Archer [234]\.$/.test(y.text)), id).toHaveLength(3)
+      const silent = fly(s, waiting, (y) => y.faults.length > 0, 600)
+      expect(silent.faults.at(-1), id).toMatchObject({ kind: 'late', radio: 'notField' })
+      // It may still be set, and the flight goes on.
+      const called = say(s, change(s, waiting, 'vhf', 1), 'vhf')
+      expect(called.log.at(-1)!.passed, id).toBe(true)
+      expect(whys(called), id).toContain("votre UHF n'est pas sur Uniform 13")
+      expect(change(s, called, 'uhf', 13).orders.presets, id).toEqual({ uhf: 13, vhf: 1 })
+    }
+  })
+  it('before the wingmen are all there', () => {
+    const { s, x } = afterMagic(TOWER, 3)
+    const said = say(s, toField(s, fly(s, say(s, x, 'vhf'), changed)), 'vhf')
+    expect(said.faults.at(-1)).toMatchObject({ kind: 'early' })
+    expect(said.faults.at(-1)!.waits).toMatch(/Il manque encore des réponses\s: 2, 3, 4\..*fréquence de Kutaisi/)
+  })
+  it('without a word to the wingmen, the flight goes on', () => {
+    for (const id of comingBack) {
+      const { s, x } = afterMagic(id)
+      const silent = fly(s, x, (y) => y.flight.t > 1)
+      expect(silent.faults.map((y) => y.kind), id).toEqual(['late'])
+      expect(silent.phase, id).toBe('flying')
+      const end = flyLiveOn(s, silent)
+      expect(end.phase, id).toBe('finished')
+      expect(end.orders.presets, id).toEqual({ uhf: 13, vhf: 1 })
+      expect(end.faults, id).toHaveLength(1)
+    }
+  })
+  it('without a word at all, from the beginning', () => {
+    for (const id of [TOWER, AUTO]) {
+      const s = loadBack(id)
+      const end = fly(s, startLive(s), (y) => y.phase !== 'flying', 3000)
+      expect(end.phase, id).not.toBe('flying')
+    }
   })
 })

@@ -126,14 +126,17 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
     settle('role', role.value)
     const kinds = kindsLeft(newScenario(wanted))
     const counts = namesThatCount(kinds)
+    // An arrival has two radios only when it comes back from a mission.
+    const both = counts.includes('handover') && (mission.value !== 'off' || kinds.some((x) => x.handover && x.flight === 'departure'))
+    const back = counts.includes('mission') && (mission.value === 'on' || (mission.value === 'any' && both && handover.value === 'on'))
     const yes = (x: string, value: string) => (x === 'any' ? RANDOM : x === value)
     const more: Wanted = {
       // Back from a mission, not over the mountains.
-      from: direction.value === 'any' || (mission.value === 'on' && counts.includes('mission') && !kinds.some((x) => x.mission.includes(direction.value as Direction))) ? RANDOM : direction.value,
+      from: direction.value === 'any' || (back && !kinds.some((x) => x.mission.includes(direction.value as Direction))) ? RANDOM : direction.value,
       mission: yes(mission.value, 'on'),
-      handover: yes(handover.value, 'on'),
+      ...(both && { handover: yes(handover.value, 'on') }),
       // Both at once mean nothing: see the scenario.
-      radio: handover.value === 'on' && counts.includes('handover') ? false : yes(radio.value, 'on'),
+      radio: both && handover.value === 'on' ? false : yes(radio.value, 'on'),
       others: traffic.value === 'any' ? RANDOM : traffic.value,
       mistakes: yes(slips.value, 'on'),
       points: yes(points.value, 'on'),

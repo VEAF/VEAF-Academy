@@ -37,7 +37,7 @@ export interface Kind extends Pick<Values, 'aircraft' | 'flight' | 'airfield' | 
   /** The pilot may ask for the reporting points. With a controller, or with mountains around, there is no choice. */
   points: boolean
   alwaysPoints: boolean
-  /** A departure may go on to the AWACS. */
+  /** A departure may go on to the AWACS, and an arrival may come back from it, with two radios. */
   handover: boolean
   /** Where an arrival may come back from a mission. Empty: it may not. */
   mission: readonly Values['from'][]
@@ -55,7 +55,7 @@ function kindsOf(id: string): Kind[] {
     others: Boolean(traffic ?? landsFirst ?? tower?.wait), mistakes: traffic ? 'pilot' as const : landsFirst ? 'tower' as const : undefined, points: Boolean(arrival?.value.points && !tower && !arrival.value.points.always), alwaysPoints: Boolean(tower ?? arrival?.value.points?.always),
   }
   return exercise.aircraft.flatMap((plane) => {
-    const kind = (flight: Kind['flight'], wingmen: Kind['wingmen']): Kind => ({ ...shared, aircraft: plane, flight, wingmen, handover: Boolean(handover && !follows && flight === 'departure' && wingmen), mission: (flight === 'arrival' && !follows && mission?.value.from) || [] })
+    const kind = (flight: Kind['flight'], wingmen: Kind['wingmen']): Kind => ({ ...shared, aircraft: plane, flight, wingmen, handover: Boolean(handover && !follows && wingmen && (flight === 'departure' || (flight === 'arrival' && mission))), mission: (flight === 'arrival' && !follows && mission?.value.from) || [] })
     if (ils) return [kind('ils', 0)]
     if (tacan) return [kind('tacan', 0)]
     const flown = wingmenOf(exercise, aircraft[plane]!)
@@ -110,7 +110,8 @@ const windsFor = (file: ScenarioFile, { windFromDeg, runwayOf }: (typeof weather
 const promises: Partial<Record<Name, (file: ScenarioFile, kind: Kind) => boolean>> = {
   ...Object.fromEntries(kindNames.map((name) => [name, (file: ScenarioFile, kind: Kind) => takes(file[name] as Param<unknown>, kind[name])])),
   others: ({ others }, kind) => takes(others, 'none') || kind.others,
-  handover: ({ handover }, kind) => takes(handover, false) || kind.handover,
+  // An arrival has two radios only when it comes back from a mission.
+  handover: ({ handover, mission, from }, kind) => takes(handover, false) || (kind.handover && (kind.flight !== 'arrival' || (mission !== undefined && takes(mission, true) && kind.mission.some((x) => takes(from, x))))),
   mission: ({ mission, from }, kind) => takes(mission, false) || kind.mission.some((x) => takes(from, x)),
   runway: (file, { exercise }) => isRandom(file.runway) || windsFor({ ...file, windFromDeg: undefined }, weathers[exercise]!).length > 0,
   windFromDeg: (file, { exercise }) => isRandom(file.windFromDeg) || windsFor(file, weathers[exercise]!).length > 0,
@@ -231,7 +232,7 @@ export function drawScenario(from: ScenarioFile, number: number, pilot: Pilot, {
   const follows = exercises[id]!.follows !== undefined
   const mistakes = either('mistakes')
   const ways = kind.mission.filter((x) => takes(file.from, x))
-  const mission = file.mission !== undefined && ways.length > 0 && among('mission', [false, true])
+  const mission = file.mission !== undefined && ways.length > 0 && among('mission', fixed(file.handover) === true ? [true] : [false, true])
   const wishes: Wishes = {
     start,
     // What is left to chance here is drawn by the exercise, with its own odds.
@@ -255,7 +256,7 @@ export function drawScenario(from: ScenarioFile, number: number, pilot: Pilot, {
   const busy = alone ? usual : withMovements(id, conditions, flight, wishes.traffic, numbersOf(`${number} movements`))
   const quiet = steps && follows && mistakes ? changed(busy, { slips: undefined, firstSlips: undefined }) : busy
   // Step by step, the radio is always right. Drawn last: it changes nothing else.
-  const handover = !steps && kind.handover && file.handover !== undefined && among('handover', [false, true])
+  const handover = !steps && kind.handover && (start === 'parking' || mission) && file.handover !== undefined && among('handover', [false, true])
   // With two radios, there is no frequency to set.
   const radio = !steps && !follows && !handover && file.radio !== undefined && among('radio', [false, true])
   const scenario = radio || handover ? changed(quiet, { ...(radio && { radio }), ...(handover && { handover }) }) : quiet

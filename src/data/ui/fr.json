@@ -225,7 +225,10 @@
     "points": "Par les points de report",
     "radio": "Radio à régler",
     "handover": "Changement de fréquence",
-    "handoverHint": "Après le départ, vous emmenez votre patrouille de la fréquence du terrain à celle de Magic, le contrôleur à bord de l'AWACS. Vous avez deux radios, UHF et VHF, avec des préréglages.",
+    "handoverHint": {
+      "departure": "Après le départ, vous emmenez votre patrouille de la fréquence du terrain à celle de Magic, le contrôleur à bord de l'AWACS. Vous avez deux radios, UHF et VHF, avec des préréglages.",
+      "arrival": "Au retour, vous emmenez votre patrouille de la fréquence de Magic, le contrôleur à bord de l'AWACS, à celle du terrain. Vous avez deux radios, UHF et VHF, avec des préréglages."
+    },
     "radioHint": "Plus difficile. Vous affichez la fréquence avant de parler. Sur une mauvaise fréquence, personne ne vous entend, et vous n'entendez personne.",
     "pointsHint": "Plus difficile. Vous entrez et vous sortez par les points de report du terrain, à l'altitude autorisée. Sans contrôleur, vous choisissez vos points.",
     "why": {

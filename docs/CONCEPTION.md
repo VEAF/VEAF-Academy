@@ -1300,27 +1300,33 @@ Près d'un terrain, la patrouille a la VHF sur la fréquence du terrain, et l'UH
 2. Le numéro 2 les répète, puis chaque ailier donne son numéro.
 3. Chacun règle ses radios. Le numéro 2 attend 5 à 10 secondes, puis s'annonce sur la fréquence de Magic. Les autres suivent.
 4. Le leader appelle Magic : combien ils sont, d'où ils partent, à quel niveau, et pour quoi faire.
-5. Avec un contrôleur, Magic répond. Sans contrôleur, personne ne répond.
+5. Avec un contrôleur, Magic répond. Sans contrôleur, personne ne répond : c'est le cas courant à la VEAF.
+
+Au retour de mission, c'est la même méthode dans l'autre sens. Le leader dit d'abord à Magic qu'il rentre. Puis la patrouille passe sur le terrain en VHF, et se parle de nouveau en UHF. Le premier message au terrain est celui d'une arrivée ordinaire.
 
 Ce qui est décidé :
 
-- **La méthode et ses phrases viennent de la VEAF** (2 janvier 2027). Elles n'ont pas de document publié : `npm run to-validate` les liste. La réponse de Magic est une proposition.
-- **D'abord le leader, au départ**, du terrain vers Magic, à deux ou à quatre avions, sur les quatre terrains. Le retour, la place d'ailier et le pilote seul viendront après.
-- **C'est un choix de l'accueil**, « Changement de fréquence », à « Non » au départ, et en temps réel seulement. L'entraînement libre ne le tire jamais au hasard. Il prend la place de la radio à régler.
+- **La méthode et ses phrases viennent de la VEAF** (2 janvier 2027). Elles n'ont pas de document publié : `npm run to-validate` les liste.
+- **La réponse de Magic est un choix de l'app**, accepté par la VEAF, et non un de ses usages : elle vole presque toujours sans contrôleur. Magic dit « Archer, Magic, bonjour, reçu. » La tour répond « j'écoute » à un pilote qui n'a encore rien demandé. Ici, le leader a tout dit.
+- **D'abord le leader**, au départ, puis au retour de mission, à deux ou à quatre avions, sur les quatre terrains. La place d'ailier et le pilote seul viendront après.
+- **Au retour, la méthode remplace « Flight, on passe sur … » et « Flight, on s'annonce ».** Sans le changement de fréquence, le retour de mission garde ces deux phrases, avec une seule radio.
+- **Un leader qui ne dit rien au retour** a une erreur, mais son vol continue : ses ailiers trouvent seuls la fréquence du terrain. Au départ, le vol finit là.
+- **C'est un choix de l'accueil**, « Changement de fréquence », à « Non » au début, et en temps réel seulement. En arrivée, il n'est là qu'avec « Retour de mission ». L'entraînement libre ne le tire jamais au hasard. Il prend la place de la radio à régler.
 - **Le pilote règle un préréglage par radio**, de 1 à 20, comme dans une mission DCS. Uniform 1 et Victor 13 viennent de la méthode. Victor 1 pour le terrain et Uniform 13 pour la patrouille sont choisis pour l'exercice, et restent à valider.
 - **Le pilote choisit la radio sur laquelle il parle.** L'app ne dit jamais laquelle, ni quand changer. Sa fiche donne les numéros, toujours les mêmes.
-- **Les préréglages ne bougent qu'une fois la fréquence du terrain quittée.** En examen, ils restent à l'écran sans rien faire : les bloquer de façon visible dirait où en est le vol.
-- **Un ailier manquant se voit** : appeler Magic avant que tous se soient annoncés est une erreur de moment.
+- **Les préréglages ne bougent qu'une fois la fréquence du terrain quittée**, ou celle de Magic au retour. Quand le terrain a entendu le pilote, la VHF ne bouge plus. En examen, ils restent à l'écran sans rien faire : les bloquer de façon visible dirait où en est le vol.
+- **« Uniform 1 » et « Victor 1 » se disent avec une courte pause avant le « 1 »** : sans elle, un outil de transcription ne l'entendait pas toujours.
+- **Un ailier manquant se voit** : appeler Magic, ou le terrain au retour, avant que tous se soient annoncés est une erreur de moment.
 
 Comment c'est fait :
 
-- **Le bloc `handover`** d'un exercice donne les deux étapes, les préréglages, le niveau, la zone et les délais. Un autre terrain n'a besoin que de données. L'étape qui terminait le départ mène alors à `handover` : voir `stepAfter`.
+- **Le bloc `handover`** d'un exercice donne les deux étapes, les préréglages, le niveau, la zone et les délais. Un autre terrain n'a besoin que de données. L'étape qui terminait le départ mène alors à `handover`, et `mission` mène à `handover-back` : voir `stepAfter`. Le sens vient du vol : un retour de mission va vers le terrain.
 - **`presets` et `handoverT`**, dans l'état de l'avion, disent où sont les radios, et quand le leader a parlé à ses ailiers. Les réponses et les appels des ailiers en découlent.
 - **Un message dit sur quelle radio il part** (`on`). Le moteur cherche qui est sur ce préréglage à ce moment : le terrain, Magic, la patrouille, ou personne.
 - **Ce que le pilote n'entend pas se passe quand même**, comme au retour de mission : ces phrases sont marquées `unheard`.
 - **Dans un scénario**, `handover` a son propre tirage, et ne change rien d'autre. Un ancien fichier n'en a pas.
 
-`tests/handover.test.ts` vole ces départs sur les quatre terrains, à deux et à quatre avions, et avec chaque erreur de radio.
+`tests/handover.test.ts` vole ces départs et ces retours sur les quatre terrains, à deux et à quatre avions, et avec chaque erreur de radio.
 
 ### Batumi : la mer et le relief
 

@@ -28,7 +28,7 @@ export function startOrders(s: Scenario): Orders {
   const state = startState(s)
   const { altitudeFt: ft } = state
   const deg = s.mission ? trackOf(state, s.world.wind) : state.headingDeg
-  return { ...parked, ...(s.mission && { tuned: MAGIC }), ...phaseOf(s, 'arrival'), lateral: { mode: 'track', deg }, vertical: { mode: 'altitude', ft, fpm: 500 } }
+  return { ...parked, ...(s.mission && !s.handover && { tuned: MAGIC }), ...phaseOf(s, 'arrival'), lateral: { mode: 'track', deg }, vertical: { mode: 'altitude', ft, fpm: 500 } }
 }
 
 /** The turns to these legs are fast, so tighter. The other ones have the usual bank. */

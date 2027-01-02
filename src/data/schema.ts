@@ -646,14 +646,14 @@ export const exerciseSchema = z.strictObject({
    */
   mission: sourced(z.strictObject({ /** Name of the step where it begins. */ step: text, startS: positive, station: text, mhz: positive, from: z.array(z.enum(['north', 'east', 'south', 'west'])).min(1) })).optional(),
   /**
-   * After a departure, the leader takes the flight from the airfield to the AWACS, with two radios. `uhf`, `vhf`: the preset of each
+   * With two radios, the leader takes the flight from the airfield to the AWACS after a departure, and back to the airfield after a mission. `uhf`, `vhf`: the preset of each
    * frequency. At the airfield, the VHF is on it and the UHF is for the flight. With the AWACS, it is the other way round. `step`: the
-   * words for the wingmen, `call`: the first call to the AWACS. `level`, `zone`: what that call says. `answerS`: from the words of the
+   * words for the wingmen, `call`: the first call to the AWACS. `back`: the words for the wingmen on the way back, before the first call to the airfield. `level`, `zone`: what that call says. `answerS`: from the words of the
    * leader to the answer of the first wingman, whose sentence lasts `readS`, then between two answers. `waitS`: from the last answer
    * to the first call on the new frequency, for everybody to set their radios.
    */
   handover: sourced(z.strictObject({
-    step: text, call: text, station: text,
+    step: text, call: text, back: text, station: text,
     uhf: z.strictObject({ magic: preset, flight: preset }), vhf: z.strictObject({ field: preset, flight: preset }),
     level: text, zone: text, answerS: positive, readS: positive, waitS: positive,
   })).optional(),
@@ -1017,9 +1017,9 @@ export const exerciseTextsSchema = z.strictObject({
   radio: z.strictObject({ elsewhere: text, nobody: text }).optional(),
   /**
    * With two radios, why nobody hears a message. `notYet`: the wingmen are still on the other frequency of the flight. `forFlight`, `forField`,
-   * `forMagic`: who it was for, when somebody else hears it. `notMagic`: the UHF is not on the AWACS. `alone`: the VHF is not for the flight, so the wingmen do not hear their leader any more. `waits`: some wingmen have not said that they are there. `first`, `others`: what the wingmen answer to the leader. `there`: what each one says on the new frequency.
+   * `forMagic`: who it was for, when somebody else hears it. `notMagic`, `notField`: the radio is not on the AWACS, or on the airfield. `alone`: the other radio is not for the flight, so the wingmen do not hear their leader any more. `waits`: some wingmen have not said that they are there. `first`, `others`: what the wingmen answer to the leader. `there`: what each one says on the new frequency.
    */
-  handover: z.strictObject({ nobody: text, notYet: text, forFlight: text, forField: text, forMagic: text, notMagic: text, alone: text, waits: text, first: sourced(text), others: sourced(text), there: sourced(text) }).optional(),
+  handover: z.strictObject({ nobody: text, notYet: text, forFlight: text, forField: text, forMagic: text, notMagic: text, notField: text, alone: text, waits: text, first: sourced(text), others: sourced(text), there: sourced(text) }).optional(),
   /** When the pilots say the name of the airfield. The messages follow it: see `spare`. */
   stationRule: sourced(text).optional(),
   /** What to do by the reporting points when nothing gives the runway in use. */

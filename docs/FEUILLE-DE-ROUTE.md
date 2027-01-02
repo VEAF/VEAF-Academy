@@ -111,9 +111,10 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
   - Les examens. L'instructeur choisit un seuil de réussite et la façon de parler. Les résultats restent dans l'app, et il faut un compte (décision de la VEAF du 1er janvier 2027).
 - **Arrivées depuis une zone de combat** : **fait**, sur les quatre terrains, avec ou sans contrôleur. Le pilote quitte Magic, change de fréquence, puis appelle le terrain. À valider : les phrases avec « RTB », les délais, les directions possibles et les textes des deux leçons.
 - **Radio à régler** : **fait**, pour tous les vols en temps réel, seul ou en leader. C'est un choix de l'accueil. Le pilote affiche la fréquence avec quatre molettes ; sur une mauvaise fréquence, personne ne répond. À valider : 225,000 MHz au début du vol. Pour plus tard : la place de dernier ailier.
-- **Changement de fréquence en patrouille**, avec deux radios. La patrouille passe du terrain à Magic avec la méthode de la VEAF, « la musique ».
-  - Le leader, au départ : **fait**, sur les quatre terrains, avec ou sans contrôleur, à deux ou à quatre avions. C'est un choix de l'accueil. À valider : Victor 1 et Uniform 13, la réponse de Magic et les délais.
-  - Ensuite, dans cet ordre : le leader au retour, la place d'ailier, puis le pilote seul, avec une leçon et le pas à pas.
+- **Changement de fréquence en patrouille**, avec deux radios. La patrouille passe du terrain à Magic, puis de Magic au terrain au retour de mission, avec la méthode de la VEAF, « la musique ».
+  - Le leader, au départ : **fait**, sur les quatre terrains, avec ou sans contrôleur, à deux ou à quatre avions. C'est un choix de l'accueil. À valider : Victor 1 et Uniform 13, et les délais.
+  - Le leader, au retour de mission : **fait**, pour les mêmes vols. Le choix apparaît avec « Retour de mission ».
+  - Ensuite, dans cet ordre : la place d'ailier, puis le pilote seul, avec une leçon et le pas à pas.
 - **Sources et crédits** : **fait**. Les crédits et les documents d'abord, et la liste « À valider » à part.
 
 ### À plus long terme

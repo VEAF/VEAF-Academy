@@ -286,7 +286,7 @@ function tuneKhz(next: number) {
 }
 const presets = computed(() => (!over.value && shown.value === undefined ? session.value.orders.presets : undefined))
 /** As the knobs: an exam never tells when they can be changed. */
-const presetsLocked = computed(() => !props.exam && !engine.mayChange(s, session.value))
+const presetsLocked = (radio: engine.RadioName) => !props.exam && !engine.mayChange(s, session.value, radio)
 function changePreset(radio: engine.RadioName, preset: number) {
   session.value = engine.change(s, session.value, radio, preset)
 }
@@ -675,7 +675,7 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           <RadioKnobs v-else :khz="khz" :known="frequencies.map((x) => x.text)" :locked="knobsLocked" @tune="tuneKhz" />
         </template>
         <RadioPresets v-else-if="presets && (wide || composing || explained)" :scenario="s" :presets="presets" :locked="presetsLocked" :brief="composing || explained !== undefined" open @change="changePreset" />
-        <label v-else-if="s.mission && !over && shown === undefined" class="mb-2 flex items-center gap-2 text-sm">
+        <label v-else-if="s.mission && !s.handover && !over && shown === undefined" class="mb-2 flex items-center gap-2 text-sm">
           {{ ui.talk.tuned }}
           <select class="min-h-9 flex-1 rounded-md border border-ink bg-white px-2 font-bold disabled:opacity-60" :value="tuned ?? s.airfield.id" :disabled="!engine.mayTune(s, session)" @change="tuneTo(($event.target as HTMLSelectElement).value)">
             <option v-for="x in frequencies" :key="x.id" :value="x.id">{{ x.text }}</option>

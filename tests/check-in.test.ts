@@ -116,7 +116,7 @@ describe.each(['auto-information', 'tour-de-piste'])('the check-in of a flight a
         for (const { text, problems } of sentences(s, line)) if (problems) expect(rights).not.toContain(text.replace(/^(?:Flight|Archer), /, '').replace(/^./, (x) => x.toUpperCase()))
       }
     }
-    expect([...seen].toSorted()).toEqual(['handover', 'lead-check-in', 'lead-run-up', 'lead-tune', 'lead-field-check-in', id === 'auto-information' ? 'lead-out' : 'tower-out'].toSorted())
+    expect([...seen].toSorted()).toEqual(['handover', 'handover-back', 'lead-check-in', 'lead-run-up', 'lead-tune', 'lead-field-check-in', id === 'auto-information' ? 'lead-out' : 'tower-out'].toSorted())
   })
   it('has nothing to do with a pilot alone, nor with an arrival', () => {
     const s = flight(id, 0)

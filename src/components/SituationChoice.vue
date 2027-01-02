@@ -88,8 +88,11 @@ const fromHint = computed(() => {
   return format(words.missionFrom, { ways: names.charAt(0).toUpperCase() + names.slice(1).replace(/ou D/, 'ou d') })
 })
 const missionHint = computed(() => (mission.value === 'off' ? undefined : words.missionHint[theControl.value]))
+/** An arrival has two radios only when it comes back from a mission. */
+const hasHandover = computed(() => kinds.value.some((x) => x.handover && (x.flight === 'departure' || mission.value !== 'off')))
+const handoverHint = computed(() => words.handoverHint[theFlight.value === 'arrival' ? 'arrival' : 'departure'])
 /** Step by step, the flight stops and the radio is always right. The last wingman follows their leader. */
-const noRadio = computed(() => (steps.value ? words.why.radioSteps : handover.value === 'on' && counts.value.includes('handover') ? words.why.radioHandover : counts.value.includes('radio') ? undefined : words.why.radioWingman))
+const noRadio = computed(() => (steps.value ? words.why.radioSteps : handover.value === 'on' && hasHandover.value ? words.why.radioHandover : counts.value.includes('radio') ? undefined : words.why.radioWingman))
 const noPoints = computed(() => {
   if (kinds.value.some((x) => x.points) || byInstruments.value) return undefined
   return words.why.points[kinds.value.some((x) => !x.controlled) ? 'mountains' : theFlight.value === 'arrival' ? 'arrival' : 'parking']
@@ -108,9 +111,9 @@ const noPoints = computed(() => {
       <ParamChoice v-if="counts.includes('role')" v-model="theRole" :label="words.role" :options="seats" :hint="roleHint" :why="words.noRole" />
       <ParamChoice v-if="counts.includes('together')" v-model="takeoff" :label="words.takeoff" :options="[...listOf(words.takeoffs), { value: 'any', text: texts.random }]" />
       <ParamChoice v-if="counts.includes('mission')" v-model="mission" :label="words.mission" :options="[{ value: 'off', text: texts.no }, { value: 'on', text: texts.yes }, { value: 'any', text: texts.random }]" :hint="missionHint" />
-      <template v-if="counts.includes('handover')">
+      <template v-if="hasHandover">
         <ParamChoice v-if="steps" :model-value="'off'" :label="words.handover" :options="[{ value: 'off', text: texts.no }]" :why="words.why.handoverSteps" />
-        <ParamChoice v-else v-model="handover" :label="words.handover" :options="[{ value: 'off', text: texts.no }, { value: 'on', text: texts.yes }, { value: 'any', text: texts.random }]" :hint="words.handoverHint" />
+        <ParamChoice v-else v-model="handover" :label="words.handover" :options="[{ value: 'off', text: texts.no }, { value: 'on', text: texts.yes }, { value: 'any', text: texts.random }]" :hint="handoverHint" />
       </template>
       <ParamChoice v-if="counts.includes('from')" v-model="theDirection" :label="words.from" :options="from" :hint="fromHint" />
     </div>

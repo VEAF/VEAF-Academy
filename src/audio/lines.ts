@@ -67,8 +67,8 @@ const spell = (text: string, runways: string[], known: Record<string, string> = 
     .replace(/(\d)\s(?=\d{3}\b)/g, '$1')
     .replace(/\sft\b/g, ' pieds')
 
-/** For every exercise and every voice. « QNH » is in one word: letter by letter, the voice often says « ande » or « éne ». Read as in French, « break » loses its end, and « main » after it is said in English. « dix » loses its end before a word in « d »: « A dix dégageant ». « November » loses its end too. « Magic » is said as in English (asked by the VEAF). A level is said in words. */
-const SAID_EVERYWHERE = { QNH: 'cuhènache', '\\bbreak\\b': 'brèque', '\\bdix (?=d)': 'disse ', November: 'Novemmbeur', Magic: 'Madjik', FL100: 'niveau cent' }
+/** For every exercise and every voice. « QNH » is in one word: letter by letter, the voice often says « ande » or « éne ». Read as in French, « break » loses its end, and « main » after it is said in English. « dix » loses its end before a word in « d »: « A dix dégageant ». « November » loses its end too. « Magic » is said as in English (asked by the VEAF). A level is said in words. « Uniform 1 » runs together: with a comma, a speech recogniser hears the « 1 » each time. */
+const SAID_EVERYWHERE = { QNH: 'cuhènache', '\\bbreak\\b': 'brèque', '\\bdix (?=d)': 'disse ', November: 'Novemmbeur', Magic: 'Madjik', FL100: 'niveau cent', '\\b(Uniform|Victor) 1\\b': '$1, 1' }
 
 const typesSpoken = Object.fromEntries(Object.values(aircraft).flatMap(({ radioName }) => (radioName ? [[radioName.value.short, radioName.value.spoken]] : [])))
 
@@ -187,7 +187,7 @@ function waitSounds(s: Scenario, { waiting, ...line }: PilotLine): Sound[] {
 const usualSteps = (s: Scenario) => {
   const { mission, handover, steps } = s.exercise
   const tunes = new Set(steps.filter((x) => x.options.some((o) => o.orders.some((y) => y.do === 'tune'))).map((x) => x.id))
-  const withAwacs = [mission?.value.step, handover?.value.step, handover?.value.call]
+  const withAwacs = [mission?.value.step, handover?.value.step, handover?.value.call, handover?.value.back]
   return reachable({ ...s, handover: undefined, exercise: { ...s.exercise, mission: undefined, handover: undefined } }).filter((id) => !withAwacs.includes(id) && !tunes.has(id))
 }
 

@@ -100,7 +100,7 @@ export interface Orders {
   toInitial?: 'entry' | 'back' | 'away'
   /** A leader has asked the wingmen to say that they are there. The aircraft itself does nothing with it. */
   checkIn?: true
-  /** The frequency of the radio: the AWACS, or the name of another airfield. Absent: the airfield of the exercise. The aircraft itself does nothing with it. */
+  /** The frequency of the radio: the AWACS, the name of another airfield, or a number that is nobody's. Absent: the airfield of the exercise. The aircraft itself does nothing with it. */
   tuned?: string
   /** A leader has asked the wingmen to try their engines. The aircraft itself does nothing with it. */
   runUp?: true

@@ -110,6 +110,7 @@ export function drawnFor(s: Scenario): Pick<Journal, 'exercise' | 'conditions' |
       start: s.start,
       from: s.from,
       ...(s.mission && { mission: true }),
+      ...(s.radio && { radio: true }),
       weatherKnown: s.weatherKnown,
       others,
       theirs: (s.theirs ?? s).aircraft.id,

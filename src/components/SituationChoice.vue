@@ -10,7 +10,7 @@ import type { Choices } from './useChoices'
 
 /** The situation, choice by choice. Each one only offers what exists with the ones before it. */
 const props = defineProps<{ choices: Choices }>()
-const { flight, airfield, control, wingmen, role, direction, mission, traffic, slips, points, takeoff, own, flies } = props.choices
+const { flight, airfield, control, wingmen, role, direction, mission, radio, traffic, slips, points, takeoff, own, flies } = props.choices
 const { scenario: texts, flight: words } = ui
 
 type Option<T> = { value: T; text: string }
@@ -88,6 +88,8 @@ const fromHint = computed(() => {
   return format(words.missionFrom, { ways: names.charAt(0).toUpperCase() + names.slice(1).replace(/ou D/, 'ou d') })
 })
 const missionHint = computed(() => (mission.value === 'off' ? undefined : words.missionHint[theControl.value]))
+/** Step by step, the flight stops and the radio is always right. The last wingman follows their leader. */
+const noRadio = computed(() => (steps.value ? words.why.radioSteps : counts.value.includes('radio') ? undefined : words.why.radioWingman))
 const noPoints = computed(() => {
   if (kinds.value.some((x) => x.points) || byInstruments.value) return undefined
   return words.why.points[kinds.value.some((x) => !x.controlled) ? 'mountains' : theFlight.value === 'arrival' ? 'arrival' : 'parking']
@@ -114,5 +116,7 @@ const noPoints = computed(() => {
     <ParamChoice v-else v-model="slips" :label="steps ? words.stops : words.slips" :options="[{ value: 'on', text: texts.yes }, { value: 'off', text: texts.no }, { value: 'any', text: texts.random }]" :hint="slipsHint" />
     <ParamChoice v-if="counts.includes('points')" v-model="points" :label="words.points" :options="[{ value: 'off', text: texts.no }, { value: 'on', text: texts.yes }, { value: 'any', text: texts.random }]" :hint="words.pointsHint" />
     <ParamChoice v-else-if="noPoints" :model-value="'on'" :label="words.points" :options="[{ value: 'on', text: texts.yes }]" :why="noPoints" />
+    <ParamChoice v-if="noRadio" :model-value="'off'" :label="words.radio" :options="[{ value: 'off', text: texts.no }]" :why="noRadio" />
+    <ParamChoice v-else v-model="radio" :label="words.radio" :options="[{ value: 'off', text: texts.no }, { value: 'on', text: texts.yes }, { value: 'any', text: texts.random }]" :hint="words.radioHint" />
   </div>
 </template>

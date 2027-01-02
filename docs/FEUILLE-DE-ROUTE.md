@@ -108,6 +108,7 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
   - La bibliothèque. Un instructeur publie un exercice depuis l'éditeur, et tous les pilotes le trouvent à l'accueil ou avec un lien. L'administrateur nomme les instructeurs.
   - Les examens. L'instructeur choisit un seuil de réussite et la façon de parler. Les résultats restent dans l'app, et il faut un compte (décision de la VEAF du 1er janvier 2027).
 - **Arrivées depuis une zone de combat** : **fait**, sur les quatre terrains, avec ou sans contrôleur. Le pilote quitte Magic, change de fréquence, puis appelle le terrain. À valider : les phrases avec « RTB », les délais, les directions possibles et les textes des deux leçons.
+- **Radio à régler** : **fait**, pour tous les vols en temps réel, seul ou en leader. C'est un choix de l'accueil. Le pilote affiche la fréquence avec quatre molettes ; sur une mauvaise fréquence, personne ne répond. À valider : 225,000 MHz au début du vol. Pour plus tard : la place de dernier ailier.
 - **Sources et crédits** : **fait**. Les crédits et les documents d'abord, et la liste « À valider » à part.
 
 ### À plus long terme
@@ -121,7 +122,6 @@ Krasnodar-Pashkovsky n'a ni ILS ni TACAN dans DCS, seulement un VOR et des radio
 ### Demandé, sans place pour l'instant
 
 - Le raccord à un site, qui reçoit les résultats d'examen.
-- Une radio à régler, sur le modèle de l'UHF de l'A-10 : le pilote affiche la fréquence avant de parler. Sur une mauvaise fréquence, personne ne répond.
 - Deux radios à gérer, par exemple la tour en VHF et l'AWACS en UHF : le pilote choisit sur laquelle il parle, et écoute les deux.
 - Tracer sa trajectoire sur le schéma, et une vue 3D, si possible.
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { aircraft, airfields, callsigns, exercises, exerciseTexts, maps, sources } from '../src/data'
-import { aircraftSchema, airfieldSchema, callsignsSchema, exerciseSchema, exerciseTextsSchema, mapSchema, sourcesSchema } from '../src/data/schema'
+import { aircraft, airfields, callsigns, radio, exercises, exerciseTexts, maps, sources } from '../src/data'
+import { aircraftSchema, airfieldSchema, callsignsSchema, exerciseSchema, exerciseTextsSchema, mapSchema, radioSchema, sourcesSchema } from '../src/data/schema'
 import { everyFlight, loadScenario, type Scenario } from '../src/exercise/scenario'
 import { allRefs } from '../src/exercise/refs'
 
@@ -11,6 +11,7 @@ describe('data files', () => {
   it('have the expected shape', () => {
     sourcesSchema.parse(sources)
     callsignsSchema.parse(callsigns)
+    radioSchema.parse(radio)
     Object.values(aircraft).forEach((x) => aircraftSchema.parse(x))
     Object.values(airfields).forEach((x) => airfieldSchema.parse(x))
     Object.values(maps).forEach((x) => mapSchema.parse(x))

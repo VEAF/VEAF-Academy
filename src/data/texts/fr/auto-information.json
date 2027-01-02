@@ -34,7 +34,8 @@
     "value": "C'est juste. Le point d'entrée {point} était plus près de votre route.",
     "ref": { "toValidate": "Demande de la VEAF : prendre le point le plus proche de sa route. L'app le dit seulement à partir de 1 NM d'écart, une limite choisie pour l'exercice." }
   },
-  "mission": {"left": "Vous avez changé de fréquence sans dire que vous partiez. Les autres, sur la fréquence de Magic, vous croient encore avec eux.", "onMagic": "Vous êtes encore sur la fréquence de Magic : au terrain, personne ne vous entend. Changez d'abord de fréquence.", "elsewhere": "Vous êtes sur la fréquence d'un autre terrain : à {airfield}, personne ne vous entend. Celle de {airfield} est {tower} MHz.", "leftMagic": "Vous n'êtes plus sur la fréquence de Magic : personne n'entend ce message.", "checkIn": "Vous n'êtes pas encore sur la fréquence de {airfield} : vous n'entendriez pas les réponses de vos ailiers. Changez d'abord de fréquence."},
+  "radio": {"elsewhere": "Vous êtes sur la fréquence d'un autre terrain : à {airfield}, personne ne vous entend. Celle de {airfield} est {tower} MHz.", "nobody": "Personne n'écoute la fréquence affichée : à {airfield}, personne ne vous entend. Celle de {airfield} est {tower} MHz."},
+  "mission": {"left": "Vous avez changé de fréquence sans dire que vous partiez. Les autres, sur la fréquence de Magic, vous croient encore avec eux.", "onMagic": "Vous êtes encore sur la fréquence de Magic : au terrain, personne ne vous entend. Changez d'abord de fréquence.", "leftMagic": "Vous n'êtes plus sur la fréquence de Magic : personne n'entend ce message.", "checkIn": "Vous n'êtes pas encore sur la fréquence de {airfield} : vous n'entendriez pas les réponses de vos ailiers. Changez d'abord de fréquence."},
   "wingmen": {
     "we": {
       "je m'aligne": "on s'aligne",

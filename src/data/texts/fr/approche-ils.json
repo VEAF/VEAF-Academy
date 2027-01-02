@@ -6,6 +6,7 @@
     "Un seul contrôleur s'occupe de l'approche et de l'atterrissage, sur {tower}. Il vous donne un cap pour rejoindre l'axe. Ensuite, vous suivez le localizer et le glide sur le cadran ILS. L'aiguille verticale montre l'axe, l'aiguille horizontale montre le glide. On vole toujours vers les aiguilles : si celle du glide est en bas, vous êtes au-dessus du plan. Le DME, en bas du cadran, donne la distance de la piste.",
     "L'exercice porte sur la procédure et la radio, pas sur le pilotage. L'ILS de la piste {runway} est sur {ilsMhz} MHz, axe {ilsCourse}.[!ils: Dans DCS, votre avion ne reçoit pas l'ILS d'un terrain. L'app montre quand même le cadran : la procédure et la radio restent les mêmes.]"
   ],
+  "radio": {"elsewhere": "Vous êtes sur la fréquence d'un autre terrain : {station} ne vous entend pas. Celle de {airfield} est {tower} MHz.", "nobody": "Personne n'écoute la fréquence affichée : {station} ne vous entend pas. Celle de {airfield} est {tower} MHz."},
   "answers": {
     "nameFirst": "Dans une réponse, votre indicatif se dit à la fin.",
     "station": "Dans une réponse, ne dites pas « {station} » : le contrôleur sait que vous lui parlez."

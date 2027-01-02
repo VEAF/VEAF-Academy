@@ -1,0 +1,13 @@
+{
+  "bandsMhz": {
+    "value": [[108, 155.975], [225, 399.975]],
+    "ref": {
+      "source": "hb-arc182", "where": "AN/ARC-182 (V/UHF 2) Radio : 30 à 88, 108 à 156, 156 à 174 et 225 à 399,975 MHz, par pas de 25 kHz, et quatre commandes de fréquence", "match": "adapted",
+      "note": "La radio de l'app est la même pour tous les avions. Elle n'a que les deux bandes où parlent les terrains et l'AWACS de l'app."
+    }
+  },
+  "startMhz": {
+    "value": 225,
+    "ref": { "toValidate": "Au début du vol, la radio à régler est sur 225,000 MHz, la première fréquence de la bande UHF : une valeur choisie par l'app, où il n'y a personne." }
+  }
+}

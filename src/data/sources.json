@@ -97,6 +97,11 @@
     "edition": "Version anglaise, livrée avec le module",
     "aircraft": "f14"
   },
+  "hb-arc182": {
+    "title": "Manuel du F-14 de DCS World (Heatblur Simulations), page de la radio AN/ARC-182",
+    "edition": "Version anglaise, en ligne, consultée en janvier 2027",
+    "url": "https://f14.manuals.heatblur.se/systems/nav_com/com/vuhf.html"
+  },
   "afman-a10c": {
     "title": "AFMAN 11-2A-10C, volume 3, A-10C Operations Procedures (US Air Force)",
     "edition": "22 janvier 2020, certifié à jour le 6 novembre 2023",

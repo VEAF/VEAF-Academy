@@ -1270,6 +1270,30 @@ Le pilote rentre d'une mission. Il est encore sur la fréquence de Magic, l'AWAC
 
 `tests/mission.test.ts` vole ces retours sur les quatre terrains, avec chaque avion, seul et en patrouille, et avec chacune des trois erreurs.
 
+### La radio à régler
+
+Le pilote affiche lui-même la fréquence avant de parler. Sur une mauvaise fréquence, personne ne l'entend, et il n'entend personne.
+
+- **C'est un choix de l'accueil**, « Radio à régler », à « Non » au départ (décision de la VEAF du 2 janvier 2027). Un débutant qui oublie sa radio n'a aucune réponse, et croit à un bug.
+- **En temps réel seulement**, sur tous les vols, seul ou en leader. Pas à pas, la radio est déjà réglée. Le dernier ailier ne l'a pas encore.
+- **L'entraînement libre ne la tire jamais au hasard.** Un instructeur peut la demander dans un exercice ou un examen.
+- **Une seule radio, V/UHF, à quatre molettes**, sur le modèle de l'AN/ARC-182 du F-14 dans DCS : 108 à 156 MHz et 225 à 399,975 MHz, par pas de 25 kHz ([manuel de Heatblur](https://f14.manuals.heatblur.se/systems/nav_com/com/vuhf.html)). L'UHF de l'A-10 seule ne suffit pas : les terrains de l'app sont en VHF.
+- **Au début du vol, elle est sur 225,000 MHz**, où il n'y a personne. C'est un choix de l'app, à valider. Au retour de mission, elle est sur la fréquence de Magic.
+- **Les fréquences restent à portée**, sous la radio, toujours les mêmes : l'app ne teste pas la mémoire du pilote, et ne dit pas laquelle prendre.
+- **En exercice**, un appel sur une mauvaise fréquence est expliqué tout de suite. **En examen blanc**, seulement dans le bilan.
+- **Une fois que le terrain a entendu le pilote**, la radio ne bouge plus. En examen, les molettes restent à l'écran sans rien faire : les voir disparaître dirait que l'appel était bon.
+
+Comment c'est fait :
+
+- **`tuned`**, dans l'état de l'avion, sert déjà au retour de mission. Il contient aussi une fréquence où il n'y a personne, écrite en MHz.
+- **Chaque clic compte** : quitter Magic d'un seul cran sans avoir fini, c'est quitter Magic.
+- **Les molettes** sont dans `src/stations.ts`, sans rien savoir du vol. Le moteur ne connaît que la fréquence.
+- **Dans un scénario**, `radio` est tiré en dernier : il ne change rien d'autre. Un ancien fichier n'en a pas.
+
+Pour la suite, avec deux radios, `tuned` deviendra une fréquence par radio, et chaque message dira sur laquelle il part. Les molettes resteront les mêmes, avec les bandes de chaque radio.
+
+`tests/radio.test.ts` vole chaque exercice avec la radio à régler.
+
 ### Batumi : la mer et le relief
 
 Les exercices sont `tour-batumi-deux-sens`, avec la tour, et `auto-information-batumi`, sans contrôleur.

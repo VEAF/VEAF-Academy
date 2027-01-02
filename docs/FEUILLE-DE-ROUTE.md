@@ -12,6 +12,7 @@ L'app est en ligne : <https://academy.veaf.org>.
 | v1.0 | 27 décembre 2026 | Les procédures et la radio autour d'un terrain, seul ou en patrouille, avec ou sans contrôleur. Leçons, pas à pas, temps réel et examen blanc, avec six avions |
 | Version du 28 décembre | 28 décembre 2026 | La voix à la demande, et les nouveautés ci-dessous |
 | Version du 1er janvier | 1er janvier 2027 | Les quatre terrains avec ou sans contrôleur, les approches aux instruments, le trafic, les examens et les nouveautés ci-dessous |
+| Version du 2 janvier | 2 janvier 2027 | Le retour de zone de combat, et une voix pour les ailiers |
 
 La version du 28 décembre ajoute :
 
@@ -40,6 +41,11 @@ La version du 1er janvier ajoute :
 - **Points en alphabet radio** : « November », « Sierra », « Echo » et « Whiskey » à Batumi, Krasnodar et Kobuleti.
 - **Confort** : l'affichage sur téléphone, les réponses au clavier en pas à pas, et le réglage du volume.
 - **Sources et crédits** : les crédits et les documents d'abord, et la liste « À valider » à part.
+
+La version du 2 janvier ajoute :
+
+- **Retour de zone de combat**, sur les quatre terrains, avec ou sans contrôleur. Le pilote quitte Magic, change de fréquence, puis appelle le terrain. Deux leçons l'expliquent.
+- **Une voix pour les ailiers** : le 2 et le 3 ont chacun la leur.
 
 ## Ensuite
 

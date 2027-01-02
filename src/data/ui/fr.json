@@ -223,6 +223,8 @@
     },
     "missionFrom": "{ways} seulement : ailleurs, des montagnes sont trop près de la route.",
     "points": "Par les points de report",
+    "radio": "Radio à régler",
+    "radioHint": "Plus difficile. Vous affichez la fréquence avant de parler. Sur une mauvaise fréquence, personne ne vous entend, et vous n'entendez personne.",
     "pointsHint": "Plus difficile. Vous entrez et vous sortez par les points de report du terrain, à l'altitude autorisée. Sans contrôleur, vous choisissez vos points.",
     "why": {
       "points": {
@@ -230,6 +232,8 @@
         "parking": "Avec la tour, vous sortez toujours de la zone par un point : elle vous le donne.",
         "mountains": "Des montagnes entourent ce terrain : vous passez toujours par un point. Vous le choisissez."
       },
+      "radioSteps": "En temps réel seulement : pas à pas, la radio est déjà réglée.",
+      "radioWingman": "Le dernier ailier n'a pas encore sa radio à régler.",
       "slipsLeader": "Votre leader leur répond.",
       "slipsNobody": "Il faut d'autres avions."
     },
@@ -423,7 +427,7 @@
   "scenario": {
     "names": {
       "aircraft": "Avion", "callsign": "Indicatif", "flight": "Vol", "airfield": "Terrain", "controlled": "Contrôleur", "wingmen": "Patrouille", "role": "Votre place",
-      "together": "Décollage à deux", "from": "Vous arrivez", "mission": "Retour de mission", "points": "Par les points de report", "others": "Autres avions", "mistakes": "Erreurs des autres avions",
+      "together": "Décollage à deux", "from": "Vous arrivez", "mission": "Retour de mission", "points": "Par les points de report", "radio": "Radio à régler", "others": "Autres avions", "mistakes": "Erreurs des autres avions",
       "runway": "Piste en service", "windFromDeg": "Direction du vent", "windKt": "Force du vent", "temperatureC": "Température", "qnhHpa": "QNH"
     },
     "flights": { "departure": "Départ", "circuit": "Tour de piste", "arrival": "Arrivée", "ils": "Approche ILS", "tacan": "Approche TACAN" },
@@ -585,6 +589,14 @@
     "onMagic": "Sur la fréquence de Magic",
     "onOther": "Sur la fréquence d'un autre terrain",
     "tuned": "Fréquence affichée",
+    "onMhz": "Sur {mhz} MHz",
+    "radio": {
+      "title": "Radio",
+      "known": "Les fréquences",
+      "up": "{knob} : augmenter",
+      "down": "{knob} : diminuer",
+      "knobs": { "tens": "Dizaines de MHz", "units": "MHz", "tenths": "Dixièmes de MHz", "hundredths": "Pas de 25 kHz" }
+    },
     "station": "{mhz}, {name}",
     "toKey": "Touche {other} pour changer.",
     "otherKey": "touche {other}",

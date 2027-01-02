@@ -1,4 +1,4 @@
-import { aircraft, airfields, callsigns, exercises, exerciseTexts, maps } from '../data'
+import { aircraft, airfields, callsigns, exercises, exerciseTexts, maps, radio } from '../data'
 import { briefingValues } from './briefing'
 import type { Aircraft, Airfield, AirfieldMap, Direction, DrawnWind, Exercise, ExerciseTexts, Need, PhaseName, PilotLine, RadioLine, TowerSlipKind, Trait, Wind } from '../data/schema'
 import { arrivalState, bearings, directionOf, directions } from './arrival'
@@ -69,6 +69,8 @@ export interface Flight {
   ilsSide?: IlsSide
   /** An arrival that begins before, on the frequency of the AWACS: see `mission` in the data. Absent, as in older journals: an ordinary one. */
   mission?: true
+  /** In real time, the pilot sets the frequency before they call. Absent, as in older journals: the radio is already on the right one. */
+  radio?: true
   /** Never drawn: on the other one of two runways side by side. See `Scenario.across`. */
   across?: true
 }
@@ -201,6 +203,8 @@ export interface Scenario {
    * arrival begins, so everything after it is the same.
    */
   mission?: { startS: number }
+  /** In real time, the pilot sets the frequency themselves. */
+  radio?: true
   /** Where an arrival begins. Later, only the place of the aircraft counts. */
   from: Direction
   weatherKnown: boolean
@@ -270,6 +274,8 @@ export interface Scenario {
 
 /** The frequency of the AWACS, in `Orders.tuned`. Any other value is the airfield that has the frequency. */
 export const MAGIC = 'magic'
+/** What the radio shows when a flight begins: nobody is there. In `Orders.tuned`, a frequency that is nobody's is written like this, in MHz. */
+export const QUIET_MHZ = radio.startMhz.value.toFixed(3)
 /** A frequency as a pilot says it. */
 const mhzSaid = (mhz: number) => (Number.isInteger(mhz) ? `${mhz}.0` : String(mhz)).replace('.', ' décimale ')
 const mhzShown = (mhz: number) => mhz.toFixed(3).replace('.', ',')
@@ -928,6 +934,7 @@ export function buildScenario(
     conditions,
     start: flight.start,
     ...(comesFromMission(exercise, flight) && { mission: { startS: exercise.mission!.value.startS } }),
+    ...(flight.radio && !exercise.follows && { radio: true as const }),
     from,
     weatherKnown: flight.weatherKnown,
     runwayKnown,

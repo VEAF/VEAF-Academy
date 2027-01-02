@@ -1,4 +1,4 @@
-import { aircraft, callsigns, sources } from '../data'
+import { aircraft, callsigns, radio, sources } from '../data'
 import { questionKinds, type Aircraft, type Ref } from '../data/schema'
 import { anywhere } from './direction'
 import { intentsOf, reachable } from './route'
@@ -75,6 +75,8 @@ function refsOf(s: Scenario): NamedRef[] {
     ...(f.runwaysSpoken ? [{ about: `${f.name} : piste dite ${Object.entries(f.runwaysSpoken.value).map(([name, said]) => `« ${said} » (${name})`).join(', ')}`, ref: f.runwaysSpoken.ref }] : []),
     { about: `${f.name} : déclinaison magnétique, ${f.magneticVariationDeg.value}°`, ref: f.magneticVariationDeg.ref },
     { about: `${f.name} : fréquence de la tour, ${f.towerMhz.value.toFixed(3).replace('.', ',')}`, ref: f.towerMhz.ref },
+    { about: `Radio à régler : de ${radio.bandsMhz.value.map(([min, max]) => `${decimal(min)} à ${decimal(max)}`).join(' et de ')} MHz`, ref: radio.bandsMhz.ref },
+    { about: `Radio à régler : ${decimal(radio.startMhz.value)} MHz au début du vol`, ref: radio.startMhz.ref },
     { about: `${f.name} : côté du parking`, ref: f.apron.ref },
     { about: `${f.name} : place de la manche à air`, ref: f.windsock.ref },
     { about: `${f.name} : hauteur du circuit, ${f.patternHeightFt.value} ft`, ref: f.patternHeightFt.ref },

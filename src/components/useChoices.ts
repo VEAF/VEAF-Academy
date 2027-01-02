@@ -104,6 +104,7 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   })
   const direction = keep('from', ['any', 'north', 'east', 'south', 'west'])
   const mission = keep('mission', ['off', 'on', 'any'])
+  const radio = keep('radio', ['off', 'on', 'any'])
   const traffic = keep('traffic', ['any', 'some', 'none'])
   const slips = keep('slips', ['on', 'off', 'any'], slipsBefore)
   const points = keep('points', ['off', 'on', 'any'])
@@ -129,6 +130,7 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
       // Back from a mission, not over the mountains.
       from: direction.value === 'any' || (mission.value === 'on' && counts.includes('mission') && !kinds.some((x) => x.mission.includes(direction.value as Direction))) ? RANDOM : direction.value,
       mission: yes(mission.value, 'on'),
+      radio: yes(radio.value, 'on'),
       others: traffic.value === 'any' ? RANDOM : traffic.value,
       mistakes: yes(slips.value, 'on'),
       points: yes(points.value, 'on'),
@@ -182,7 +184,7 @@ export function useChoices(pilot: Pilot, keep: typeof useStored = useStored, sli
   const drawLesson = (x: Lesson) => lessonScenario(x, { callsign: { ...pilot.callsign }, aircraft: pilot.aircraft, slips: slips.value !== 'off' })
   return {
     pilot, mode, goal, level, flies, aid, plan, lessonId, lesson, drawLesson,
-    flight, airfield, control, wingmen, role, direction, mission, traffic, slips, points, takeoff,
+    flight, airfield, control, wingmen, role, direction, mission, radio, traffic, slips, points, takeoff,
     heardField, heardControl, toHear, own, loaded, file, number, numberIsWrong, canStart, library, pickedId, picked, whyNot, draw, isToDraw, example, scenario,
   }
 }

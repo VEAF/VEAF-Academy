@@ -119,6 +119,7 @@ const useful: Partial<Record<Name, (file: ScenarioFile, kind: Kind) => boolean>>
   from: (_, { flight }) => flight === 'arrival',
   together: ({ together }, { flight, wingmen }) => fixed(together) === false || (flight === 'departure' && wingmen === 1),
   mistakes: ({ mistakes }, kind) => fixed(mistakes) === false || kind.others,
+  radio: ({ radio }, kind) => fixed(radio) === false || kind.role === 'leader',
   points: ({ points }, kind) => fixed(points) === false || kind.points || kind.controlled || kind.alwaysPoints,
 }
 
@@ -180,6 +181,7 @@ export function namesThatCount(kinds: readonly Kind[]): Name[] {
     together: some((x) => x.flight === 'departure' && x.wingmen === 1),
     from: some((x) => x.flight === 'arrival'),
     mission: some((x) => x.mission.length > 0),
+    radio: some((x) => x.role === 'leader'),
     points: some((x) => x.points),
     others: some((x) => x.others),
     mistakes: some((x) => x.others),
@@ -247,12 +249,15 @@ export function drawScenario(from: ScenarioFile, number: number, pilot: Pilot, {
   // Once the weather is known: it gives the runway that they use.
   const { conditions, flight } = drawnFor(usual)
   const busy = alone ? usual : withMovements(id, conditions, flight, wishes.traffic, numbersOf(`${number} movements`))
-  const scenario = steps && follows && mistakes ? changed(busy, { slips: undefined, firstSlips: undefined }) : busy
+  const quiet = steps && follows && mistakes ? changed(busy, { slips: undefined, firstSlips: undefined }) : busy
+  // Step by step, the radio is always right. Drawn last: it changes nothing else.
+  const radio = !steps && !follows && file.radio !== undefined && among('radio', [false, true])
+  const scenario = radio ? changed(quiet, { radio }) : quiet
   made.set(scenario, { file, number })
   return { scenario, kind, file, number }
 }
 
-type Changes = Partial<Record<WeatherName, number>> & { slips?: undefined; firstSlips?: undefined }
+type Changes = Partial<Record<WeatherName, number>> & { slips?: undefined; firstSlips?: undefined; radio?: true }
 /** Only what the scenario asks for. The rest stays as the exercise drew it. */
 function weatherFor(file: ScenarioFile, { wind }: Scenario, id: string, pick: <T>(name: string, items: readonly T[]) => T): Changes {
   const weather = weathers[id]!

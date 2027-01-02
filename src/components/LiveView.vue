@@ -19,7 +19,7 @@ import { composeReply, replyLabels, replyName, replySentences, type Reply } from
 import { seenInFlight, skipTo, type Seen } from '../exercise/tutorial'
 import { circuitGivesRunway, hasWeather, knowsRunway, scenarioAt, stepAfter, stepBack } from '../exercise/route'
 import { MAGIC, startT, type Scenario } from '../exercise/scenario'
-import { stationsOf } from '../stations'
+import { khzTuned, mhzShown, stationAt, stationsOf } from '../stations'
 import { keyOf, withKeys } from '../settings/keys'
 import type { FlightState } from '../sim/flight'
 import { useSettings } from '../settings/useSettings'
@@ -47,6 +47,7 @@ import LastHeard from './LastHeard.vue'
 import LiveReport from './LiveReport.vue'
 import MessageComposer, { type Offer } from './MessageComposer.vue'
 import RadioLog from './RadioLog.vue'
+import RadioKnobs from './RadioKnobs.vue'
 import ScratchpadBox from './ScratchpadBox.vue'
 import { liveTitle } from './titles'
 import WeatherMessage from './WeatherMessage.vue'
@@ -261,11 +262,21 @@ function talkTo(to: Recipient) {
   draft.value = { ...draft.value, toOther, ...(!toOther && { toFlight: to === 'toFlight' || undefined }), ...(toOther && !draft.value.reply.length && { replyT: session.value.flight.t }) }
 }
 const tuned = computed(() => session.value.orders.tuned)
-const frequency = computed(() => (recipient.value === 'toFlight' ? ui.talk.onFlight : tuned.value === MAGIC ? ui.talk.onMagic : tuned.value ? ui.talk.onOther : s.exercise.controlled ? ui.talk.onTower : ui.talk.onCommon))
+/** What the radio to set shows. */
+const khz = computed(() => khzTuned(s, tuned.value))
+const frequency = computed(() => (recipient.value === 'toFlight' ? ui.talk.onFlight : s.radio ? format(ui.talk.onMhz, { mhz: mhzShown(khz.value) }) : tuned.value === MAGIC ? ui.talk.onMagic : tuned.value ? ui.talk.onOther : s.exercise.controlled ? ui.talk.onTower : ui.talk.onCommon))
 /** Back from a mission: every frequency that the pilot knows, in the same order during the whole flight, so that it never tells which one to take. */
 const frequencies = stationsOf(s)
 function tuneTo(station: string) {
   session.value = engine.tune(s, session.value, station === s.airfield.id ? undefined : station)
+}
+const setsRadio = computed(() => s.radio === true && !over.value && shown.value === undefined)
+/** The knobs are there until the airfield has heard the pilot, but while they pick their words, or read why they were wrong. */
+const setting = computed(() => !composing.value && !explained.value && (props.exam || !engine.calledField(s, session.value)))
+/** An exam never tells that the airfield has heard them: the knobs look the same, and do nothing any more. */
+const knobsLocked = computed(() => (props.exam ? onAir.value !== undefined : !engine.mayTune(s, session.value)))
+function tuneKhz(next: number) {
+  session.value = engine.tune(s, session.value, stationAt(s, next))
 }
 const nextRecipient = () => {
   const now = recipients.indexOf(recipient.value)
@@ -507,7 +518,8 @@ function goOn() {
 }
 function retry(fault: engine.Fault) {
   const { index, draft: again } = tryAgain(s, film.value, fault, prepared.get(fault.flight))
-  jumpTo(film.value, index, again)
+  // With a radio to set, the frequency comes before the words: the knobs are there again.
+  jumpTo(film.value, index, s.radio && engine.isUnheardThere(s, film.value[index]!.session) ? undefined : again)
 }
 /** While looking at the past, the sentence being prepared waits: it is still there in the present. */
 /** The mistakes of now count for the whole film: a message may be refused after it was said. */
@@ -630,6 +642,8 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
           {{ paused ? ui.pause.resume : ui.pause.pause }} <span class="block text-xs font-normal opacity-80 max-lg:hidden" :class="composing && 'lg:hidden'">({{ withKeys(ui.pause.key, keys) }})</span>
         </button>
       </div>
+      <!-- On a phone, above everything else: the pilot needs it for their first call. -->
+      <RadioKnobs v-if="setsRadio && setting && !wide" class="mx-4 mt-2 shrink-0 sm:mx-5" :khz="khz" :known="frequencies.map((x) => x.text)" :locked="knobsLocked" @tune="tuneKhz" />
       <!-- On a phone, the chart is too small for it. -->
       <ScratchpadBox v-if="!wide && !tutorial" class="mx-4 mt-2 shrink-0 sm:mx-5" />
       <WeatherMessage :key="here.runway" :scenario="here" :on-ground="view.flight.onGround" :exam="exam" :told="weather" :folded="pile !== undefined || (wide && (explained !== undefined || Boolean(advice || sight)))" :brief="composing || (draft !== undefined && !wide)" />
@@ -637,7 +651,12 @@ watch([() => session.value.phase, () => shown.value === undefined], async () => 
       <!-- On a computer, « Parler à la radio », then « Envoyer » at the same place. It never scrolls away. -->
       <div class="shrink-0 px-4 pt-4 sm:px-5" :class="composing ? 'lg:px-3 lg:pt-2' : flying && 'lg:pt-3 lg:pb-3'">
         <h2 ref="heading" tabindex="-1" :class="composing ? 'mb-3 lg:mb-1' : 'mb-3 lg:mb-2'" class="text-xl font-bold max-lg:portrait:scroll-mt-[calc(var(--display,0px)+0.75rem)]">{{ title }}</h2>
-        <label v-if="s.mission && !over && shown === undefined" class="mb-2 flex items-center gap-2 text-sm">
+        <template v-if="setsRadio && (wide || !setting)">
+          <!-- While the pilot picks their words, and once the airfield has heard them, only the number. -->
+          <p v-if="!setting" class="mb-2 text-sm">{{ ui.talk.tuned }} : <strong class="font-mono">{{ mhzShown(khz) }}</strong></p>
+          <RadioKnobs v-else :khz="khz" :known="frequencies.map((x) => x.text)" :locked="knobsLocked" @tune="tuneKhz" />
+        </template>
+        <label v-else-if="s.mission && !over && shown === undefined" class="mb-2 flex items-center gap-2 text-sm">
           {{ ui.talk.tuned }}
           <select class="min-h-9 flex-1 rounded-md border border-ink bg-white px-2 font-bold disabled:opacity-60" :value="tuned ?? s.airfield.id" :disabled="!engine.mayTune(s, session)" @change="tuneTo(($event.target as HTMLSelectElement).value)">
             <option v-for="x in frequencies" :key="x.id" :value="x.id">{{ x.text }}</option>

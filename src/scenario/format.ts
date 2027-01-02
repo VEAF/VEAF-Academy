@@ -40,6 +40,8 @@ export interface Values {
   from: Direction
   /** The arrival begins on the way back from a mission, with the AWACS. Absent: it does not, as in older files. */
   mission: boolean
+  /** In real time, the pilot sets the frequency of the radio. Absent: it is already right, as in older files. */
+  radio: boolean
   /** By the reporting points, where nobody gives them. */
   points: boolean
   others: 'none' | 'some'
@@ -78,6 +80,7 @@ const allowed: { [N in Name]: readonly Values[N][] | { whole: Limits } } = {
   together: [true, false],
   from: directions,
   mission: [true, false],
+  radio: [true, false],
   points: [true, false],
   others: ['none', 'some'],
   mistakes: [true, false],
@@ -178,9 +181,9 @@ export function fileNameOf({ title, number }: Pick<ScenarioFile, 'title' | 'numb
 
 export const newScenario = (choices: Choices, more: Pick<ScenarioFile, 'title' | 'about' | 'number'> = {}): ScenarioFile => ({ format: FORMAT, version: VERSION, ...more, ...choices })
 export const RANDOM = { random: true } as const
-/** Everything is drawn, but the aircraft, the callsign and the role of the pilot. */
+/** Everything is drawn, but the aircraft, the callsign and the role of the pilot. Nobody finds a radio to set without having asked for it. */
 export const freeTraining = (own: Pick<Choices, 'aircraft' | 'callsign' | 'role'>): ScenarioFile =>
-  newScenario({ ...Object.fromEntries(names.map((x) => [x, RANDOM])), ...own })
+  newScenario({ ...Object.fromEntries(names.filter((x) => x !== 'radio').map((x) => [x, RANDOM])), ...own })
 
 export const isRandom = (x: unknown): x is { random: true } | undefined => x === undefined || (isObject(x) && 'random' in x)
 /** May this choice have this value? */

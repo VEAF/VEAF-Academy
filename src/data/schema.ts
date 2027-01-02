@@ -37,6 +37,9 @@ export const phaseNames = ['takeoff', 'climb', 'arrival', 'downwind', 'approach'
 /** Words on screen, and how the synthetic voice says them. */
 const spokenSchema = z.strictObject({ short: text, spoken: text })
 
+/** The radio that the pilot sets, the same in every aircraft. `startMhz`: what it shows when a flight begins, where there is nobody. */
+export const radioSchema = z.strictObject({ bandsMhz: sourced(z.array(z.tuple([positive, positive])).min(1)), startMhz: sourced(positive) })
+
 /** The callsigns a pilot chooses from: a name, which is also the one of their flight. */
 export const callsignsSchema = sourced(
   z.strictObject({
@@ -993,7 +996,9 @@ export const exerciseTextsSchema = z.strictObject({
    */
   parallel: z.strictObject({ other: sourced(text), bare: sourced(text) }).optional(),
   /** Back from a mission: why a message on another frequency than the one of the airfield is for nobody. `leftMagic`: one for the AWACS, once the pilot has left it. `checkIn`: the wingmen are asked too soon. */
-  mission: z.strictObject({ /** They left before the end of their exchange with it. */ left: text, onMagic: text, elsewhere: text, leftMagic: text, checkIn: text }).optional(),
+  mission: z.strictObject({ /** They left before the end of their exchange with it. */ left: text, onMagic: text, leftMagic: text, checkIn: text }).optional(),
+  /** The radio is on the frequency of another airfield, or on one where there is nobody. */
+  radio: z.strictObject({ elsewhere: text, nobody: text }).optional(),
   /** When the pilots say the name of the airfield. The messages follow it: see `spare`. */
   stationRule: sourced(text).optional(),
   /** What to do by the reporting points when nothing gives the runway in use. */
@@ -1292,6 +1297,7 @@ export type Lexicon = z.infer<typeof lexiconSchema>
 export type Ref = z.infer<typeof refSchema>
 export type Sources = z.infer<typeof sourcesSchema>
 export type Aircraft = z.infer<typeof aircraftSchema>
+export type Radio = z.infer<typeof radioSchema>
 export type Callsigns = z.infer<typeof callsignsSchema>
 export type PhaseName = (typeof phaseNames)[number]
 export type Airfield = z.infer<typeof airfieldSchema>

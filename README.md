@@ -42,6 +42,8 @@ Il s'entraîne sur quatre terrains de la carte Caucase :
 - **Kutaisi, Batumi et Kobuleti, approche TACAN** : le pilote suit seul un arc à 14 NM de la balise, puis l'axe de la piste. Il descend selon la distance, sans glide.
 - **Retour de mission**, sur les quatre terrains : le pilote quitte Magic, l'AWACS, change de fréquence, puis appelle le terrain. Avec un contrôleur, Magic lui donne la fréquence. Sans contrôleur, les deux fréquences sont en auto-information.
 
+En temps réel, le pilote peut aussi demander une **radio à régler** : il affiche la fréquence avant de parler. Sur une mauvaise fréquence, personne ne lui répond.
+
 Sous chaque leçon, le menu dit où vous en êtes.
 Les réglages et cette progression restent dans le navigateur.
 Un compte facultatif les garde d'un appareil à l'autre.

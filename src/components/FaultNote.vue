@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { lineOf, rightMessages, shownText, type Fault } from '../exercise/live'
+import { lineOf, rightMessages, shownText, whyUnheard, type Fault } from '../exercise/live'
 import { asUnseen, closestIsBest, lineAt } from '../exercise/direction'
 import { isTurningTo } from '../exercise/events'
 import { busyWhy } from '../exercise/spacing'
@@ -63,7 +63,7 @@ const mistakes = computed(() => {
   if (kind === 'early' && props.fault.waits) return [ui.faults.earlyWhy, props.fault.waits]
   if (kind === 'early') return [once && isTurningTo(props.scenario, props.scenario.exercise.steps[id.step]!, props.fault.flight) ? format(ui.faults.turningWhy, { where: once }) : ui.faults.earlyWhy, when]
   const { radio } = props.fault
-  if (radio && props.scenario.texts.mission) return [props.scenario.interpolate(props.scenario.texts.mission[radio])]
+  if (radio) return [props.scenario.interpolate(whyUnheard(props.scenario, radio))]
   if (kind === 'late') return [ui.faults.lateWhy, when]
   if (kind === 'busy') {
     const { blocker } = props.fault

@@ -2,6 +2,7 @@
 import { airfields } from '../data'
 import type { ScenarioFile } from '../scenario/format'
 import { listeningFields } from '../scenario/listening'
+import { tracingFields } from '../scenario/tracing'
 import { format, ui } from '../ui'
 import AidChoice from './AidChoice.vue'
 import AircraftChoice from './AircraftChoice.vue'
@@ -17,9 +18,11 @@ import type { Choices } from './useChoices'
 /** The home page. The slot is above the choices. */
 const props = defineProps<{ choices: Choices; examBusy?: boolean; examTrouble?: string }>()
 const emit = defineEmits<{ start: []; exam: []; account: []; again: [flight: { file: ScenarioFile; number: number }]; cards: [id: string, at?: number]; prepare: [file?: ScenarioFile] }>()
-const { pilot, plan, aid, level, lessonId, role, example, loaded, isToDraw, canStart, library, heardField, heardControl } = props.choices
+const { pilot, plan, aid, level, lessonId, role, example, loaded, isToDraw, canStart, library, heardField, heardControl, tracedField, tracedControl } = props.choices
 const atRandom = { value: 'any' as const, text: ui.scenario.random }
-const heardFields = [...listeningFields.map((value) => ({ value, text: airfields[value]!.name })), atRandom]
+const named = (fields: string[]) => [...fields.map((value) => ({ value, text: airfields[value]!.name })), atRandom]
+const heardFields = named(listeningFields)
+const tracedFields = named(tracingFields)
 const heardControls = [...(['no', 'yes'] as const).map((value) => ({ value, text: ui.scenario.control[value] })), atRandom]
 const seats = [...(['leader', 'wingman'] as const).map((value) => ({ value, text: ui.flight.roles[value] })), atRandom]
 </script>
@@ -40,6 +43,12 @@ const seats = [...(['leader', 'wingman'] as const).map((value) => ({ value, text
         <ParamChoice v-model="heardField" class="mb-4" :label="ui.scenario.names.airfield" :options="heardFields" />
         <ParamChoice v-model="heardControl" class="mb-4" :label="ui.scenario.names.controlled" :options="heardControls" />
         <p>{{ ui.listenOnly.about }}</p>
+      </div>
+      <div v-else-if="plan === 'trace'" class="mb-5">
+        <h2 class="mb-2 font-bold">{{ ui.tracing.which }}</h2>
+        <ParamChoice v-model="tracedField" class="mb-4" :label="ui.scenario.names.airfield" :options="tracedFields" />
+        <ParamChoice v-model="tracedControl" class="mb-4" :label="ui.scenario.names.controlled" :options="heardControls" />
+        <p>{{ ui.tracing.about }}</p>
       </div>
       <div v-else-if="plan === 'library'" class="xl:col-span-2 xl:grid xl:grid-cols-2 xl:gap-x-8">
         <LibraryChoice :choices="choices" :exam-busy="examBusy" :exam-trouble="examTrouble" @exam="emit('exam')" @account="emit('account')" @prepare="emit('prepare')" />

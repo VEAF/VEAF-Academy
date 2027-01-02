@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { heightFt, type FlightState, type Orders } from '../sim/flight'
-import { clamp, fromAxis, NM_TO_M, onAxis, type Point } from '../sim/geo'
+import { clamp, fromAxis, onAxis, type Point } from '../sim/geo'
 import { neutralCorners } from '../exercise/reference'
-import { paintedName, type Scenario, type Strip } from '../exercise/scenario'
+import type { Scenario } from '../exercise/scenario'
 import type { TrailPoint } from '../exercise/session'
 import type { OtherNow } from '../exercise/traffic'
 import { format, ui } from '../ui'
@@ -11,8 +11,8 @@ import ChartBackground from './ChartBackground.vue'
 import { closeSize, closeView, cornerBox, cornerFor, entersBreak, needsCloseView, showsMore, type Corner } from './closeView'
 import CloseView from './CloseView.vue'
 import { boxOf, type Box } from './labels'
-import { angleOf, BLADES, HELICOPTER, PLANE, stripsOf, WINDSOCK, WINDSOCK_PX, windsockAt } from './shapes'
-import { framing, toPx, type ChartMap, type View } from './chartView'
+import { angleOf, BLADES, HELICOPTER, PLANE, stripOnScreen, stripsOf, WINDSOCK, WINDSOCK_PX, windsockAt } from './shapes'
+import { framing, rulerFor, toPx, type ChartMap, type View } from './chartView'
 import { linePath } from './clip'
 import { useChartView } from './useChartView'
 import { useSize } from './useSize'
@@ -92,28 +92,8 @@ const view = computed((): ChartMap => {
   return { scale: now.scale, px: (p: Point) => toPx(now, size, p) }
 })
 
-/** From the end of the runway to its name, and to the side of it, in pixels. */
-const [AWAY, NAME_ASIDE] = [22, 14]
-function stripPx({ world, runwayLengthM, runway: name, otherRunway }: Strip) {
-  const start = view.value.px(world.runway)
-  const end = view.value.px(fromAxis(world.runway, runwayLengthM, 0))
-  const width = Math.max(s.airfield.runway.value.widthM * view.value.scale, 9)
-  // Each number is written before its threshold, at the same distance whatever the scale.
-  const length = Math.hypot(end.x - start.x, end.y - start.y)
-  const away = { x: ((end.x - start.x) / length) * AWAY, y: ((end.y - start.y) / length) * AWAY }
-  // Of two runways side by side, each name goes a little to its own side: from far, they would be one over the other.
-  const beside = [s, s.parallel].find((x) => x && x.runway !== name)
-  const outside = beside && s.parallel ? Math.sign(onAxis(beside.world.runway, world.runway).right) * NAME_ASIDE : 0
-  const aside = { x: (-away.y / AWAY) * outside, y: (away.x / AWAY) * outside }
-  const names = [
-    { name: paintedName(name), x: start.x - away.x + aside.x, y: start.y - away.y + aside.y },
-    { name: paintedName(otherRunway), x: end.x + away.x + aside.x, y: end.y + away.y + aside.y },
-    // Always in the same order: the one in use must not come first in the page.
-  ].toSorted((a, b) => a.name.localeCompare(b.name))
-  return { start, end, width, names }
-}
-const strip = computed(() => stripPx(s))
-const strips = computed(() => stripsOf(s).map(stripPx))
+const strip = computed(() => stripOnScreen(s, s, view.value))
+const strips = computed(() => stripsOf(s).map((x) => stripOnScreen(s, x, view.value)))
 
 /** On a smaller circuit, seen from far away, the names would cover each other. */
 const LABELS_PX = 100
@@ -238,10 +218,7 @@ const closePlace = computed(() => {
   return { left: `${x}px`, top: `${y}px` }
 })
 
-/** The longest of these lengths that stays short on screen. */
-/** In the air, always the unit of the pilot. The metres are for the taxiways only. */
-const RULERS = [{ m: 100, text: '100 m' }, ...[0.1, 0.2, 0.5, 1, 2, 5, 10].map((nm) => ({ m: nm * NM_TO_M, text: `${String(nm).replace('.', ',')} NM` }))]
-const ruler = computed(() => RULERS.findLast((x) => x.m * view.value.scale <= 90) ?? RULERS[0]!)
+const ruler = computed(() => rulerFor(view.value.scale))
 </script>
 
 <template>
